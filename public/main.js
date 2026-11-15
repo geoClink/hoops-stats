@@ -97,6 +97,17 @@ function toast(msg, bad) {
   document.body.append(t);
   setTimeout(() => t.remove(), 2600);
 }
+// Shrinks a phone photo to a JPEG small enough to upload, and returns it as base64.
+async function shrinkPhoto(file, max = 1800) {
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { throw new Error("That file isn't a photo this browser can open"); }
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
 function formData(form) { return Object.fromEntries(new FormData(form)); }
 
 // ---------- stats math ----------
@@ -298,7 +309,8 @@ function viewGame(id) {
   <div class="page-head">
     <div><a href="#/" class="back">← Season</a><h1>${id === 'new' ? 'Enter a game' : noStatsYet ? `Enter stats: vs ${esc(g.opponent || 'Opponent')}` : 'Edit game'}</h1>
     <p class="muted">Copy the numbers from the paper stat sheet. “Here” is attendance; uncheck “Played” for anyone who came but sat out.</p></div>
-    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a><a class="button" href="#/box/${g.id}">Print box score</a>` : ''}</div>
+    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a>` : ''}<button type="button" id="scanBtn" ${players.length ? '' : 'disabled'}>Scan paper sheet</button>${id !== 'new' ? `<a class="button" href="#/box/${g.id}">Print box score</a>` : ''}
+      <input type="file" id="scanFile" accept="image/*" hidden></div>
   </div>
   <form id="game">
     <div class="game-info">
@@ -324,6 +336,7 @@ function viewGame(id) {
       }).join('') || `<tr><td colspan="16" class="muted">Add players in Settings first.</td></tr>`}</tbody>
       <tfoot><tr><td class="left">Team</td><td></td><td></td>${STATS.map(([k]) => `<td data-total="${k}"></td>`).join('')}<td data-total="pts"></td></tr></tfoot>
     </table></div>
+    <p class="scan-note" id="scanNote" hidden></p>
     <p class="warn" id="scoreCheck"></p>
     <label>Notes <textarea name="notes" rows="2" placeholder="Anything worth remembering about this game">${esc(g.notes)}</textarea></label>
     <div class="form-actions">
@@ -367,6 +380,41 @@ function viewGame(id) {
     }
   });
   form.addEventListener('focusin', e => { if (e.target.matches('input[type=number]')) e.target.select(); });
+
+  // Scan paper sheet: a photo goes to the server, the numbers come back into the boxes for checking.
+  const scanBtn = document.getElementById('scanBtn'), scanFile = document.getElementById('scanFile'), scanNote = document.getElementById('scanNote');
+  scanBtn.onclick = () => scanFile.click();
+  scanFile.onchange = async () => {
+    const file = scanFile.files[0];
+    scanFile.value = '';
+    if (!file) return;
+    const filled = [...form.querySelectorAll('tbody input[type=number]')].some(i => i.value !== '');
+    if (filled && !confirm('Replace the numbers in the table with the ones read from the photo?')) return;
+    scanBtn.disabled = true; scanBtn.textContent = 'Reading sheet…';
+    try {
+      const out = await api('/scan', { method: 'POST', body: { season_id: state.seasonId, media_type: 'image/jpeg', image: await shrinkPhoto(file) } });
+      const byId = new Map(out.lines.map(l => [l.player_id, l]));
+      let unsure = 0;
+      form.querySelectorAll('tbody tr[data-pid]').forEach(tr => {
+        const l = byId.get(Number(tr.dataset.pid));
+        tr.querySelector('.here').checked = true;
+        tr.querySelector('.played').disabled = false;
+        tr.querySelector('.played').checked = true;
+        STATS.forEach(([k]) => {
+          const box = tr.querySelector(`[data-k="${k}"]`), doubt = !!l && l.unsure.includes(k);
+          box.value = l ? l[k] : 0;
+          box.classList.toggle('unsure', doubt);
+          if (doubt) unsure++;
+        });
+      });
+      if (out.opponent && !form.opponent.value) form.opponent.value = out.opponent;
+      recalc();
+      scanNote.hidden = false;
+      scanNote.textContent = `Filled in from the photo. Check the numbers against the sheet before saving.${unsure ? ` ${unsure} highlighted ${unsure === 1 ? 'box was' : 'boxes were'} hard to read.` : ''}${out.notes ? ' ' + out.notes : ''}`;
+    } catch (err) { toast(err.message, true); }
+    scanBtn.disabled = false; scanBtn.textContent = 'Scan paper sheet';
+  };
+  form.addEventListener('input', e => e.target.classList.remove('unsure'));
 
   form.onsubmit = async e => {
     e.preventDefault();

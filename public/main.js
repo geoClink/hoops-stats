@@ -309,7 +309,7 @@ function viewGame(id) {
   <div class="page-head">
     <div><a href="#/" class="back">← Season</a><h1>${id === 'new' ? 'Enter a game' : noStatsYet ? `Enter stats: vs ${esc(g.opponent || 'Opponent')}` : 'Edit game'}</h1>
     <p class="muted">Copy the numbers from the paper stat sheet. “Here” is attendance; uncheck “Played” for anyone who came but sat out.</p></div>
-    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a>` : ''}${players.length ? `<label class="button" id="scanBtn"><span>Scan paper sheet</span><input type="file" id="scanFile" accept="image/*" class="file-hidden"></label>` : ''}${id !== 'new' ? `<a class="button" href="#/box/${g.id}">Print box score</a>` : ''}</div>
+    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a>` : ''}${players.length ? `<label class="button" id="scanBtn"><span>Upload sheet photo</span><input type="file" id="scanFile" accept="image/*" class="file-hidden"></label>` : ''}${id !== 'new' ? `<a class="button" href="#/box/${g.id}">Print box score</a>` : ''}</div>
   </div>
   <form id="game">
     <div class="game-info">
@@ -380,7 +380,7 @@ function viewGame(id) {
   });
   form.addEventListener('focusin', e => { if (e.target.matches('input[type=number]')) e.target.select(); });
 
-  // Scan paper sheet: a photo goes to the server, the numbers come back into the boxes for checking.
+  // Upload sheet photo: a photo goes to the server, the numbers come back into the boxes for checking.
   // The file input sits inside a <label>, so tapping it opens the photo picker natively (iPhone Safari included).
   const scanBtn = document.getElementById('scanBtn'), scanFile = document.getElementById('scanFile'), scanNote = document.getElementById('scanNote');
   const scanText = t => { scanBtn.querySelector('span').textContent = t; };
@@ -413,7 +413,7 @@ function viewGame(id) {
       recalc();
       note(`Filled in from the photo. Check the numbers against the sheet before saving.${unsure ? ` ${unsure} highlighted ${unsure === 1 ? 'box was' : 'boxes were'} hard to read.` : ''}${out.notes ? ' ' + out.notes : ''}`);
     } catch (err) { note(`Couldn't read the sheet: ${err.message}`, true); }
-    scanFile.disabled = false; scanBtn.classList.remove('busy'); scanText('Scan paper sheet');
+    scanFile.disabled = false; scanBtn.classList.remove('busy'); scanText('Upload sheet photo');
   };
   form.addEventListener('input', e => e.target.classList.remove('unsure'));
 

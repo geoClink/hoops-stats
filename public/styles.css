@@ -87,6 +87,10 @@ tr.dnp td { color: #a3a8b3; }
 .entry input::-webkit-outer-spin-button, .entry input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .entry input.bad { border-color: var(--bad); background: #fdecea; }
 .entry input.unsure { border-color: #c98a00; background: #fff4d6; }
+.file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+#scanBtn { position: relative; }
+#scanBtn.busy { opacity: .6; pointer-events: none; }
+.scan-note.bad { background: #fdecea; border-color: #f1b8b0; color: var(--bad); }
 .scan-note { background: #fff4d6; border: 1px solid #ecd9a0; border-radius: var(--radius); padding: .6rem .8rem; font-size: .9rem; }
 .entry tr.dnp input[type=number] { opacity: .35; }
 .entry input[type=checkbox] { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }

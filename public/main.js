@@ -139,9 +139,80 @@ function result(g) {
   return g.team_score > g.opp_score ? 'W' : g.team_score < g.opp_score ? 'L' : 'T';
 }
 
+// Rows for an early-vs-late table; lowerIsBetter marks stats where going down is good.
+function impRowsHtml(imp) {
+  const fmt = (v, isPct) => v == null ? '–' : isPct ? Math.round(v) + '%' : v.toFixed(1);
+  return imp.map(r => {
+    let cls = '', arrow = '';
+    if (r.early != null && r.late != null && Math.abs(r.late - r.early) >= (r.isPct ? 1 : 0.1)) {
+      const up = r.late > r.early;
+      const good = r.k === 'tov' || r.lowerIsBetter ? !up : up;
+      cls = good ? 'up' : 'down'; arrow = up ? '▲' : '▼';
+    }
+    return `<tr><td class="left">${r.label}</td><td>${fmt(r.early, r.isPct)}</td><td>${fmt(r.late, r.isPct)}</td><td class="${cls}">${arrow}</td></tr>`;
+  }).join('');
+}
+// One line per played game: the whole team's stats added up, plus the final score.
+function teamLines() {
+  const { stats } = state.data;
+  return playedGames().map(g => {
+    const t = totals(stats.filter(s => s.game_id === g.id));
+    return { ...t, game: g, score: g.team_score ?? t.pts, allowed: g.opp_score,
+      fgp: t.fga ? Math.round(100 * t.fgm / t.fga) : null };
+  });
+}
+const TEAM_TRACK = [['score', 'Points scored'], ['allowed', 'Points allowed'], ['reb', 'Rebounds'], ['stl', 'Steals'],
+  ['ast', 'Assists'], ['fga', 'Shots taken'], ['fgp', 'Shooting %'], ['blk', 'Blocks']];
+function teamChart(lines, k) {
+  const label = TEAM_TRACK.find(([x]) => x === k)[1];
+  const use = lines.filter(l => l[k] != null);
+  return lineChart(use.map(l => l[k]), use.map(l => fmtDate(l.game.date)), { title: label + (k === 'fgp' ? ' by game' : ' per game') });
+}
+function teamSection() {
+  const lines = teamLines();
+  if (!lines.length) return '';
+  const t = totals(lines), n = lines.length;
+  const scored = lines.reduce((a, l) => a + l.score, 0);
+  const allowedGames = lines.filter(l => l.allowed != null);
+  const allowed = allowedGames.reduce((a, l) => a + l.allowed, 0);
+  const half = Math.floor(n / 2);
+  let imp = improvement(lines);
+  if (imp) {
+    const early = lines.slice(0, half), late = lines.slice(n - half);
+    const per = (ls, k) => { const u = ls.filter(l => l[k] != null); return u.length ? u.reduce((a, l) => a + l[k], 0) / u.length : null; };
+    imp = [{ k: 'score', label: 'Points scored', early: per(early, 'score'), late: per(late, 'score') },
+           { k: 'allowed', label: 'Points allowed', early: per(early, 'allowed'), late: per(late, 'allowed'), lowerIsBetter: true },
+           ...imp.filter(r => r.k !== 'pts' && r.k !== 'ftp')];
+  }
+  return `
+  <h2>Team progress <span class="muted small">— the whole team, game by game</span></h2>
+  <div class="tiles small-tiles">
+    <div class="tile"><span class="tile-label">Points scored</span><strong>${avg(scored, n)}</strong><span class="muted">per game</span></div>
+    <div class="tile"><span class="tile-label">Points allowed</span><strong>${avg(allowed, allowedGames.length)}</strong><span class="muted">per game</span></div>
+    <div class="tile"><span class="tile-label">Rebounds</span><strong>${avg(t.reb, n)}</strong><span class="muted">per game</span></div>
+    <div class="tile"><span class="tile-label">Steals</span><strong>${avg(t.stl, n)}</strong><span class="muted">per game</span></div>
+    <div class="tile"><span class="tile-label">Assists</span><strong>${avg(t.ast, n)}</strong><span class="muted">per game</span></div>
+    <div class="tile"><span class="tile-label">Shooting</span><strong>${pct(t.fgm, t.fga)}</strong><span class="muted">${avg(t.fga, n)} shots per game</span></div>
+  </div>
+  <div class="two-col">
+    <div><div class="no-print chart-pick" id="teamPick">${TEAM_TRACK.map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-k="${k}">${l}</button>`).join('')}</div>
+      <div id="teamChart">${teamChart(lines, 'score')}</div></div>
+    <div>${imp ? `<h3>Getting better?</h3><p class="muted small">Team average per game in the ${half === 1 ? 'first game vs. the last game' : `first ${half} vs. the last ${half} games`}.</p>
+      <table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRowsHtml(imp)}</tbody></table>`
+      : '<p class="muted">Early-vs-late comparison shows up after 2 or more games.</p>'}</div>
+  </div>
+  <h3>Team game by game</h3>
+  <div class="table-wrap"><table class="stats">
+    <thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>Score</th><th>FG</th><th>FG%</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th></tr></thead>
+    <tbody>${lines.map(l => { const r = result(l.game); return `<tr><td class="left">${fmtDate(l.game.date)}</td><td class="left">${esc(l.game.opponent || 'Opponent')}</td>
+      <td>${r ? `<b class="res res-${r}">${r}</b> ${l.game.team_score}–${l.game.opp_score}` : l.score}</td><td>${l.fgm}-${l.fga}</td><td>${pct(l.fgm, l.fga)}</td><td>${l.ftm}-${l.fta}</td>
+      <td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td></tr>`; }).join('')}</tbody>
+  </table></div>`;
+}
+
 // ---------- chart ----------
 function lineChart(values, labels, { height = 180, title = '' } = {}) {
-  const w = 640, h = height, pad = { l: 34, r: 14, t: 18, b: 30 };
+  const w = 640, h = height, pad = { l: 34, r: 26, t: 18, b: 30 };
   if (!values.length) return '<p class="muted">No games yet.</p>';
   const max = Math.max(4, ...values);
   const step = Math.ceil(max / 4);
@@ -233,6 +304,9 @@ function viewSeason() {
       ${rec.W + rec.L + rec.T ? ` · Record <strong>${rec.W}-${rec.L}${rec.T ? '-' + rec.T : ''}</strong>` : ''}</p></div>
     <div class="actions">${seasonPicker()}${isAdmin() ? '<a class="button primary" href="#/game/new">+ Enter a game</a>' : ''}</div>
   </div>
+  ${teamSection()}
+
+  <h2>Player leaders</h2>
   <div class="tiles">${leaders}</div>
 
   <h2>Player season stats <span class="muted small">— click a player to see their progress</span></h2>
@@ -278,6 +352,11 @@ function viewSeason() {
       await loadSeason(); location.hash = `#/practice/${r.id}`;
     } catch (err) { toast(err.message, true); }
   };
+  const tLines = teamLines();
+  $app.querySelectorAll('#teamPick .chip').forEach(b => b.onclick = () => {
+    $app.querySelectorAll('#teamPick .chip').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('teamChart').innerHTML = teamChart(tLines, b.dataset.k);
+  });
   const sched = document.getElementById('schedule');
   if (sched) sched.onsubmit = async e => {
     e.preventDefault();
@@ -469,16 +548,7 @@ function playerSection(p, { compact = false } = {}) {
   const t = totals(lines);
   const imp = improvement(lines);
   const labels = lines.map(l => fmtDate(l.game.date));
-  const fmt = (v, isPct) => v == null ? '–' : isPct ? Math.round(v) + '%' : v.toFixed(1);
-  const impRows = imp ? imp.map(r => {
-    let cls = '', arrow = '';
-    if (r.early != null && r.late != null && Math.abs(r.late - r.early) >= (r.isPct ? 1 : 0.1)) {
-      const up = r.late > r.early;
-      const good = r.k === 'tov' ? !up : up;
-      cls = good ? 'up' : 'down'; arrow = up ? '▲' : '▼';
-    }
-    return `<tr><td class="left">${r.label}</td><td>${fmt(r.early, r.isPct)}</td><td>${fmt(r.late, r.isPct)}</td><td class="${cls}">${arrow}</td></tr>`;
-  }).join('') : '';
+  const impRows = imp ? impRowsHtml(imp) : '';
   const half = Math.floor(lines.length / 2);
   const att = attendance(p.id);
 

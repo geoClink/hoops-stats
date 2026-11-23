@@ -13,6 +13,9 @@ const TRACK = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['stl
 
 // ---------- helpers ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const setOn = (el, on) => { el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); };
+// Screen readers: read out toasts, and move focus to the new page's heading after navigating.
+const announce = msg => { const el = document.getElementById('srLive'); el.textContent = ''; setTimeout(() => el.textContent = msg, 50); };
 const isAdmin = () => state.me?.role === 'admin';
 const isParent = () => state.me?.role === 'parent';
 const ROLE_LABEL = { admin: 'Can edit', viewer: 'View only', parent: 'Parent' };
@@ -79,7 +82,15 @@ function badgeList(pid, max) {
     <div><b>${esc(b.title)}</b><small>${esc(b.when)}</small></div></div>`).join('')}</div>`;
 }
 
+// Demo: ?demo in the link, or the button on the login page. Runs on made-up data in this tab only.
+if (new URLSearchParams(location.search).has('demo')) { sessionStorage.demo = '1'; history.replaceState(null, '', '/' + location.hash); }
+const inDemo = () => sessionStorage.demo === '1';
+function loadDemo() {
+  if (window.demoApi) return Promise.resolve();
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/demo.js?v=1'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the demo')); document.head.append(sc); });
+}
 async function api(path, opts = {}) {
+  if (inDemo()) { await loadDemo(); return window.demoApi(path, opts); }
   const res = await fetch('/api' + path, {
     method: opts.method || 'GET',
     headers: opts.body ? { 'Content-Type': 'application/json' } : {},
@@ -94,7 +105,9 @@ function toast(msg, bad) {
   const t = document.createElement('div');
   t.className = 'toast' + (bad ? ' bad' : '');
   t.textContent = msg;
+  t.setAttribute('aria-hidden', 'true');
   document.body.append(t);
+  announce(msg);
   setTimeout(() => t.remove(), 2600);
 }
 // Shrinks a phone photo to a JPEG small enough to upload, and returns it as base64.
@@ -195,7 +208,7 @@ function teamSection() {
     <div class="tile"><span class="tile-label">Shooting</span><strong>${pct(t.fgm, t.fga)}</strong><span class="muted">${avg(t.fga, n)} shots per game</span></div>
   </div>
   <div class="two-col">
-    <div><div class="no-print chart-pick" id="teamPick">${TEAM_TRACK.map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-k="${k}">${l}</button>`).join('')}</div>
+    <div><div class="no-print chart-pick" id="teamPick">${TEAM_TRACK.map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
       <div id="teamChart">${teamChart(lines, 'score')}</div></div>
     <div>${imp ? `<h3>Getting better?</h3><p class="muted small">Team average per game in the ${half === 1 ? 'first game vs. the last game' : `first ${half} vs. the last ${half} games`}.</p>
       <table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRowsHtml(imp)}</tbody></table>`
@@ -236,7 +249,7 @@ function lineChart(values, labels, { height = 180, title = '' } = {}) {
   const dots = values.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" class="dot"><title>${esc(labels[i])}: ${v}</title></circle>
     ${i % every === 0 ? `<text x="${x(i)}" y="${h - 10}" class="axis" text-anchor="middle">${esc(labels[i])}</text>` : ''}`).join('');
   return `<figure class="chart">${title ? `<figcaption>${esc(title)} ${trend ? '<span class="legend"><i class="lg-line"></i>each game <i class="lg-trend"></i>trend</span>' : ''}</figcaption>` : ''}
-    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">${grid}${trend}<path d="${pathD}" class="line"/>${dots}</svg></figure>`;
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}: ${values.map((v, i) => `${esc(labels[i])} ${v}`).join(', ')}">${grid}${trend}<path d="${pathD}" class="line"/>${dots}</svg></figure>`;
 }
 
 // ---------- views ----------
@@ -253,6 +266,7 @@ function viewAuth(setup) {
         <p class="error" id="err"></p>
         <button class="primary wide">${setup ? 'Create account' : 'Log in'}</button>
       </form>
+      ${setup ? '' : '<p class="demo-cta">Just looking? <button type="button" class="link" id="tryDemo">Try the demo</button> with a made-up team.</p>'}
     </div>
   </section>`;
   document.getElementById('auth').onsubmit = async e => {
@@ -260,6 +274,8 @@ function viewAuth(setup) {
     try { await api(setup ? '/setup' : '/login', { method: 'POST', body: formData(e.target) }); await boot(); }
     catch (err) { document.getElementById('err').textContent = err.message; }
   };
+  const demo = document.getElementById('tryDemo');
+  if (demo) demo.onclick = () => { sessionStorage.demo = '1'; location.hash = '#/'; boot(); };
 }
 
 function seasonPicker() {
@@ -354,7 +370,7 @@ function viewSeason() {
   };
   const tLines = teamLines();
   $app.querySelectorAll('#teamPick .chip').forEach(b => b.onclick = () => {
-    $app.querySelectorAll('#teamPick .chip').forEach(x => x.classList.toggle('on', x === b));
+    $app.querySelectorAll('#teamPick .chip').forEach(x => setOn(x, x === b));
     document.getElementById('teamChart').innerHTML = teamChart(tLines, b.dataset.k);
   });
   const sched = document.getElementById('schedule');
@@ -566,7 +582,7 @@ function playerSection(p, { compact = false } = {}) {
   ${badgeList(p.id, compact ? 8 : 0)}
   <div class="two-col">
     <div>${compact ? lineChart(lines.map(l => l.pts), labels, { title: 'Points per game', height: 160 })
-      : `<div class="no-print chart-pick">${TRACK.map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-k="${k}">${l}</button>`).join('')}</div>
+      : `<div class="no-print chart-pick">${TRACK.map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
          <div id="chartBox">${lineChart(lines.map(l => l.pts), labels, { title: 'Points per game' })}</div>`}</div>
     <div>${imp ? `<h3>Improvement</h3><p class="muted small">Per-game average in the first ${half} vs. the last ${half} games played.</p>
       <table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRows}</tbody></table>`
@@ -595,7 +611,7 @@ function viewPlayer(id) {
   </div>${playerSection(p)}`;
   const lines = playerLines(p.id), labels = lines.map(l => fmtDate(l.game.date));
   $app.querySelectorAll('.chip').forEach(b => b.onclick = () => {
-    $app.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+    $app.querySelectorAll('.chip').forEach(x => setOn(x, x === b));
     const label = TRACK.find(([k]) => k === b.dataset.k)[1];
     document.getElementById('chartBox').innerHTML = lineChart(lines.map(l => l[b.dataset.k]), labels, { title: label + ' per game' });
   });
@@ -648,7 +664,7 @@ function viewReport() {
     <div class="actions">${seasonPicker()}<button class="primary" onclick="print()">Print report</button></div>
   </div>
   ${isParent() ? '' : `<section class="report-page">
-    <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${esc(season.team || 'Our team')}</h1><p>${esc(season.name)} season report</p></div></div>
+    <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${esc(season.team || 'Our team')}</h1><p>${esc(season.name)}${/season$/i.test(season.name.trim()) ? '' : ' season'} report</p></div></div>
     <div class="tiles">
       <div class="tile"><span class="tile-label">Games</span><strong>${games.length}</strong></div>
       <div class="tile"><span class="tile-label">Record</span><strong>${rec.W}-${rec.L}${rec.T ? '-' + rec.T : ''}</strong></div>
@@ -833,7 +849,7 @@ function viewLive(id) {
     if (entry.opp) s.opp = Math.max(0, s.opp + sign * entry.opp);
     for (const [k, n] of Object.entries(entry.diff || {})) s.lines[entry.pid][k] = Math.max(0, s.lines[entry.pid][k] + sign * n);
   }
-  function record(entry) { apply(entry, 1); s.undo.push(entry); if (s.undo.length > 60) s.undo.shift(); change(); }
+  function record(entry) { apply(entry, 1); s.undo.push(entry); if (s.undo.length > 60) s.undo.shift(); change(); if (entry.label) announce(entry.label); }
   function paintStatus() {
     const el = document.getElementById('liveStatus');
     if (el) { el.textContent = status; el.className = 'live-status' + (status.startsWith('No signal') ? ' bad' : status === 'All saved' ? ' ok' : ''); }
@@ -846,7 +862,7 @@ function viewLive(id) {
       $app.innerHTML = `<div class="live">${top}
         <h1>Who's here?</h1>
         <p class="muted">vs ${esc(g.opponent || 'Opponent')} · ${fmtDate(g.date)}${g.time ? ' · ' + fmtTime(g.time) : ''}</p>
-        <div class="roster-pick">${players.map(p => `<button type="button" class="pick ${s.present.includes(p.id) ? 'on' : ''}" data-pid="${p.id}">${esc(playerLabel(p))}</button>`).join('')}</div>
+        <div class="roster-pick">${players.map(p => `<button type="button" class="pick ${s.present.includes(p.id) ? 'on' : ''}" aria-pressed="${s.present.includes(p.id)}" data-pid="${p.id}">${esc(playerLabel(p))}</button>`).join('')}</div>
         <div class="live-actions">
           <button type="button" id="allHere">Everyone's here</button>
           <button type="button" class="primary" id="start" ${s.present.length ? '' : 'disabled'}>Start stats (${s.present.length} here)</button>
@@ -866,20 +882,20 @@ function viewLive(id) {
       <div class="scoreboard">
         <div class="side"><span>${esc(state.data.season.team || 'Us')}</span><b>${teamPts()}</b></div>
         <div class="side"><span>${esc(g.opponent || 'Them')}</span><b>${s.opp}</b>
-          <div class="opp-btns">${[1, 2, 3].map(n => `<button type="button" data-opp="${n}">+${n}</button>`).join('')}<button type="button" data-opp="-1">−1</button></div></div>
+          <div class="opp-btns">${[1, 2, 3].map(n => `<button type="button" data-opp="${n}" aria-label="Opponent scored ${n}">+${n}</button>`).join('')}<button type="button" data-opp="-1" aria-label="Take 1 point off the opponent">−1</button></div></div>
       </div>
       <div class="chips-row">${s.present.map(pid => {
         const p = players.find(x => x.id === pid);
-        return `<button type="button" class="pchip ${pid === s.sel ? 'on' : ''}" data-sel="${pid}">${p.number !== '' ? `<b>#${esc(p.number)}</b> ` : ''}${esc(first(pid))}<small>${pts(s.lines[pid])} pts</small></button>`;
+        return `<button type="button" class="pchip ${pid === s.sel ? 'on' : ''}" aria-pressed="${pid === s.sel}" data-sel="${pid}">${p.number !== '' ? `<b>#${esc(p.number)}</b> ` : ''}${esc(first(pid))}<small>${pts(s.lines[pid])} pts</small></button>`;
       }).join('')}</div>
       ${sel ? `<div class="live-player">
         <h2>${esc(playerLabel(sel))}</h2>
         <p class="line"><b>${pts(l)} PTS</b> · ${l.reb} REB · ${l.ast} AST · ${l.stl} STL · ${l.blk} BLK · ${l.tov} TO · ${l.pf} PF<br>
           FG ${l.fg2m + l.fg3m}-${l.fg2a + l.fg3a} · 3PT ${l.fg3m}-${l.fg3a} · FT ${l.ftm}-${l.fta}</p>
         <div class="shot-grid">${[['fg2', '2 pts'], ['fg3', '3 pts'], ['ft', 'Free throw']].map(([k, label]) =>
-          `<button type="button" class="made" data-shot="${k}" data-made="1">${label}<small>Made</small></button>
-           <button type="button" class="miss" data-shot="${k}" data-made="0">${label}<small>Missed</small></button>`).join('')}</div>
-        <div class="stat-grid">${LIVE_STATS.map(([k, label]) => `<button type="button" data-stat="${k}">${label}<small>${l[k]}</small></button>`).join('')}</div>
+          `<button type="button" class="made" data-shot="${k}" data-made="1" aria-label="${label} made by ${esc(first(s.sel))}">${label}<small>Made</small></button>
+           <button type="button" class="miss" data-shot="${k}" data-made="0" aria-label="${label} missed by ${esc(first(s.sel))}">${label}<small>Missed</small></button>`).join('')}</div>
+        <div class="stat-grid">${LIVE_STATS.map(([k, label]) => `<button type="button" data-stat="${k}" aria-label="${label} for ${esc(first(s.sel))}, ${l[k]} so far">${label}<small>${l[k]}</small></button>`).join('')}</div>
       </div>` : '<p class="muted">Pick who\'s here first.</p>'}
       <div class="live-actions">
         <button type="button" id="undo" ${last ? '' : 'disabled'}>Undo${last ? `: ${esc(last.label)}` : ''}</button>
@@ -935,7 +951,7 @@ function viewPractice(id) {
       <label>Time <input type="time" name="time" value="${esc(pr.time)}"></label>
     </div>
     <h2>Who came? <span class="muted small" id="hereCount"></span></h2>
-    <div class="roster-pick">${players.map(p => `<button type="button" class="pick ${here.has(p.id) ? 'on' : ''}" data-pid="${p.id}">${esc(playerLabel(p))}</button>`).join('')}</div>
+    <div class="roster-pick">${players.map(p => `<button type="button" class="pick ${here.has(p.id) ? 'on' : ''}" aria-pressed="${here.has(p.id)}" data-pid="${p.id}">${esc(playerLabel(p))}</button>`).join('')}</div>
     <p><button type="button" class="link" id="allHere">Everyone was here</button></p>
     <label>Notes <textarea name="notes" rows="2" placeholder="What you worked on">${esc(pr.notes)}</textarea></label>
     <div class="form-actions"><button class="primary">Save attendance</button><button type="button" class="danger" id="delPractice">Delete practice</button></div>
@@ -945,9 +961,9 @@ function viewPractice(id) {
   form.querySelectorAll('.pick').forEach(b => b.onclick = () => {
     const pid = Number(b.dataset.pid);
     here.has(pid) ? here.delete(pid) : here.add(pid);
-    b.classList.toggle('on', here.has(pid)); count();
+    setOn(b, here.has(pid)); count();
   });
-  document.getElementById('allHere').onclick = () => { players.forEach(p => here.add(p.id)); form.querySelectorAll('.pick').forEach(b => b.classList.add('on')); count(); };
+  document.getElementById('allHere').onclick = () => { players.forEach(p => here.add(p.id)); form.querySelectorAll('.pick').forEach(b => setOn(b, true)); count(); };
   count();
   form.onsubmit = async e => {
     e.preventDefault();
@@ -976,7 +992,8 @@ async function boot() {
   const r = await api('/me');
   state.me = r.user;
   if (!state.me) return viewAuth(r.needsSetup);
-  document.getElementById('who').textContent = state.me.username + (state.me.role === 'viewer' ? ' (view only)' : isParent() ? ' (parent)' : '');
+  document.getElementById('demoBar').hidden = !inDemo();
+  document.getElementById('who').textContent = inDemo() ? 'Demo' : state.me.username + (state.me.role === 'viewer' ? ' (view only)' : isParent() ? ' (parent)' : '');
   document.querySelector('.topbar nav a[href="#/"]').textContent = isParent() ? 'My player' : 'Season';
   await loadSeasons(); await loadSeason();
   route();
@@ -985,7 +1002,10 @@ function route() {
   if (!state.me) return boot();
   document.getElementById('topbar').hidden = false;
   const [, page, id] = location.hash.split('/');
-  document.querySelectorAll('.topbar nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + (page || '')));
+  document.querySelectorAll('.topbar nav a').forEach(a => {
+    const on = a.getAttribute('href') === '#/' + (page || '');
+    a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  });
   window.scrollTo(0, 0);
   if (page === 'game') return viewGame(id);
   if (page === 'box') {
@@ -999,8 +1019,14 @@ function route() {
   if (page === 'report') return viewReport();
   if (page === 'settings') return viewSettings();
   if (isParent()) return viewParentHome();
-  viewSeason();
+  return viewSeason();
 }
-window.addEventListener('hashchange', route);
-document.getElementById('logout').onclick = async () => { await api('/logout', { method: 'POST' }); state.me = null; location.hash = '#/'; boot(); };
+window.addEventListener('hashchange', async () => {
+  await route();
+  const h = $app.querySelector('h1');
+  if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+});
+const exitDemo = () => { delete sessionStorage.demo; delete localStorage.seasonId; state.me = null; document.getElementById('demoBar').hidden = true; location.hash = '#/'; boot(); };
+document.getElementById('exitDemo').onclick = exitDemo;
+document.getElementById('logout').onclick = async () => { if (inDemo()) return exitDemo(); await api('/logout', { method: 'POST' }); state.me = null; location.hash = '#/'; boot(); };
 boot();

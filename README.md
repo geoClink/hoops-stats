@@ -1,6 +1,26 @@
 # Hoops Stats
 
-Team stats site for an elementary basketball team: logins, a game schedule, stat entry from the paper sheet, player progress charts and a printable year-end report.
+[![Tests](https://github.com/geoClink/hoops-stats/actions/workflows/test.yml/badge.svg)](https://github.com/geoClink/hoops-stats/actions/workflows/test.yml)
+
+Youth basketball stats usually live on a paper sheet that gets tallied at the scorer's table and then forgotten. Hoops Stats turns that sheet into something coaches and families actually use: stats entered live on a phone at the gym (or read from a photo of the sheet), a page for every player showing how they're improving, badges for milestones like a first basket, and a printable year-end report.
+
+It's built for a real elementary team, so the hard parts are practical ones. The gym has bad signal, the scorekeeper is a volunteer parent, and families should only ever see their own child.
+
+**[Try the live demo →](https://hoops-stats-hazel.vercel.app/?demo)** It runs on a made-up team, so click anything.
+
+![Season page: team record, stat tiles and a points-per-game chart with a trend line](docs/screenshots/season.png)
+
+<p>
+  <img src="docs/screenshots/live-entry.gif" width="300" alt="Live entry on a phone: tapping who's here, then logging made shots and rebounds">
+</p>
+
+| Player page | Year-end report |
+| --- | --- |
+| ![A player's badges and points-per-game chart](docs/screenshots/player.png) | ![Year-end report with team totals and a table of every player](docs/screenshots/report.png) |
+
+## Try it
+
+Open the site with `?demo` on the end (for example `https://hoops-stats-hazel.vercel.app/?demo`), or press **Try the demo** on the login page. The demo runs a made-up team entirely in the browser: nothing is sent to the server, real players are never shown, and changes disappear when the tab closes.
 
 ## Put it online (Vercel + Neon)
 
@@ -25,6 +45,10 @@ npm install
 npm start
 ```
 
+```bash
+npm test
+```
+
 Then open http://localhost:3000. With no settings it uses a built-in database saved in `data/`. To use your Neon database locally instead, set `DATABASE_URL` first (copy it from Vercel → Storage).
 
 ## Using it
@@ -40,9 +64,26 @@ Then open http://localhost:3000. With no settings it uses a built-in database sa
 
 Each game also has a printable box score. Next season: Settings → Start a new season (can copy the roster).
 
+## How it's built
+
+Built for an elementary team that keeps stats on a paper sheet. The aim was something a volunteer coach could run for free, use on a phone at the gym, and hand to families at the end of the season.
+
+- **No framework, no build step.** The front end is one plain JavaScript file with hash routes and one stylesheet. It loads fast on a gym's weak signal, and there's nothing to upgrade or rebuild.
+- **One small API.** A single Vercel function (`lib/api.js`) handles logins and data on Postgres (Neon). Locally it runs the same SQL on PGlite, an embedded Postgres, so there's no database to install.
+- **Privacy rules live in the SQL, not the page.** Parent logins are filtered inside each query, so a parent's browser never receives another child's stats.
+- **Live entry that survives no signal.** Taps are saved on the phone first and sent to the server when the connection is back, with Undo for mis-taps.
+- **Reading the paper sheet.** A photo of the tally sheet goes to a vision model, which returns each player's numbers plus the boxes it wasn't sure about. Those boxes are highlighted for the coach to check before saving.
+- **Charts drawn by hand in SVG.** These are the progress lines, a least-squares trend line, and early-vs-late season comparisons, with no chart library.
+- **Security basics.** Passwords are hashed with scrypt, the session cookie is HttpOnly and SameSite=Strict, repeated failed logins are blocked, and everything shown on the page is escaped.
+- **Accessible.** Text meets WCAG AA contrast. Keyboard users get a skip link, a visible focus ring, and focus moved to each new page's heading. Screen readers hear which toggles are on, which player a live-entry button is for, each tap as it's logged, and every chart's numbers.
+- **Printable.** The year-end report prints a team page plus one page per player.
+- **Tested.** `npm test` runs 16 tests with Node's built-in test runner and no extra libraries. The API tests run the real SQL on a throwaway in-memory Postgres: logins, view-only limits, login blocking, and that a parent can never load another child's data, even after the roster is copied to a new season. The stat tests cover points, percentages, early-vs-late improvement, attendance and badges. GitHub Actions runs them on every push.
+
 ## Files
 
 - `public/` — the web pages (served as static files; page script is `main.js`)
 - `lib/api.js` — logins and data API (shared)
 - `api/index.js` — the Vercel function that runs the API
+- `public/demo.js` — the in-browser demo team (loaded only in demo mode)
 - `local-server.js` — local runner
+- `test/` — API and stat tests (`npm test`)

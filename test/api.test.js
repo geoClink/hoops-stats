@@ -1,0 +1,103 @@
+// The real API (lib/api.js) against a throwaway in-memory Postgres (PGlite).
+const { test, before } = require('node:test');
+const assert = require('node:assert/strict');
+const { PGlite } = require('@electric-sql/pglite');
+const { createHandler } = require('../lib/api');
+
+let handle;
+before(async () => {
+  const pg = await PGlite.create(); // in memory: nothing is written to disk
+  handle = createHandler({
+    query: async (text, params) => (await pg.query(text, params)).rows,
+    tx: fn => pg.transaction(t => fn(async (text, params) => (await t.query(text, params)).rows)),
+  });
+});
+
+let ipCount = 0;
+// Calls the API like a browser would. `as` is a cookie string from an earlier login.
+async function call(method, path, body, as = '', ip = `10.0.0.${++ipCount % 250}`) {
+  const headers = { cookie: as, 'x-forwarded-for': ip };
+  const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(s) { this.body = s; } };
+  await handle({ method, headers, body: body ?? (method === 'GET' ? undefined : {}), socket: {} }, res, '/api' + path);
+  const cookie = /sid=[a-f0-9]+/.exec(res.headers['set-cookie'] || '')?.[0];
+  return { status: res.statusCode, data: JSON.parse(res.body || '{}'), cookie };
+}
+const ok = r => { assert.equal(r.status, 200, JSON.stringify(r.data)); return r.data; };
+
+let admin, seasonId, kidA, kidB, gameId;
+
+test('first visit creates the admin; a second setup is refused', async () => {
+  assert.equal(ok(await call('GET', '/me')).needsSetup, true);
+  const r = await call('POST', '/setup', { username: 'coach', password: 'longpassword' });
+  ok(r); admin = r.cookie;
+  assert.match(admin, /^sid=/);
+  assert.equal((await call('POST', '/setup', { username: 'x', password: 'longpassword' })).status, 403);
+  assert.equal(ok(await call('GET', '/me', undefined, admin)).user.role, 'admin');
+});
+
+test('the admin sets up a season, two players and a game', async () => {
+  seasonId = ok(await call('POST', '/seasons', { name: 'Winter', team: 'Hawks' }, admin)).id;
+  kidA = ok(await call('POST', '/players', { season_id: seasonId, name: 'Alex', number: '3' }, admin)).id;
+  kidB = ok(await call('POST', '/players', { season_id: seasonId, name: 'Blair', number: '5' }, admin)).id;
+  gameId = ok(await call('POST', '/games', {
+    season_id: seasonId, date: '2026-01-10', opponent: 'Owls', team_score: 7, opp_score: 4,
+    lines: [{ player_id: kidA, fg2m: 2, fg2a: 4 }, { player_id: kidB, fg3m: 1, fg3a: 2 }], present: [kidA, kidB],
+  }, admin)).id;
+  const d = ok(await call('GET', `/seasons/${seasonId}`, undefined, admin));
+  assert.equal(d.players.length, 2);
+  assert.equal(d.stats.length, 2);
+  assert.equal(d.game_attendance.length, 2);
+});
+
+test('wrong passwords fail, and repeated failures are blocked', async () => {
+  const ip = '192.168.1.1';
+  assert.equal((await call('POST', '/login', { username: 'coach', password: 'nope' }, '', ip)).status, 401);
+  let last;
+  for (let i = 0; i < 10; i++) last = await call('POST', '/login', { username: 'coach', password: 'nope' }, '', ip);
+  assert.equal(last.status, 429);
+  ok(await call('POST', '/login', { username: 'coach', password: 'longpassword' })); // other addresses still work
+});
+
+test('nobody gets data without logging in', async () => {
+  assert.equal((await call('GET', '/seasons')).status, 401);
+  assert.equal((await call('GET', `/seasons/${seasonId}`, undefined, 'sid=deadbeef')).status, 401);
+});
+
+test('a view-only login can read but not change anything', async () => {
+  ok(await call('POST', '/users', { username: 'helper', password: 'longpassword', role: 'viewer' }, admin));
+  const viewer = (await call('POST', '/login', { username: 'helper', password: 'longpassword' })).cookie;
+  assert.equal(ok(await call('GET', `/seasons/${seasonId}`, undefined, viewer)).players.length, 2);
+  assert.equal((await call('DELETE', `/games/${gameId}`, undefined, viewer)).status, 403);
+  assert.equal((await call('GET', '/users', undefined, viewer)).status, 403);
+});
+
+test("a parent sees only their own child's players, stats and attendance", async () => {
+  ok(await call('POST', '/users', { username: 'alex-mom', password: 'longpassword', role: 'parent', player_ids: [kidA] }, admin));
+  const parent = (await call('POST', '/login', { username: 'alex-mom', password: 'longpassword' })).cookie;
+  const d = ok(await call('GET', `/seasons/${seasonId}`, undefined, parent));
+  assert.deepEqual(d.players.map(p => p.id), [kidA]);
+  assert.ok(d.stats.every(s => s.player_id === kidA) && d.stats.length === 1);
+  assert.ok(d.game_attendance.every(a => a.player_id === kidA));
+  assert.equal((await call('PUT', `/players/${kidB}`, { name: 'Hacked', number: '0' }, parent)).status, 403);
+});
+
+test("a parent can't open a season their child isn't in", async () => {
+  const other = ok(await call('POST', '/seasons', { name: 'Summer', team: 'Hawks' }, admin)).id;
+  ok(await call('POST', '/players', { season_id: other, name: 'Casey', number: '9' }, admin));
+  const parent = (await call('POST', '/login', { username: 'alex-mom', password: 'longpassword' })).cookie;
+  assert.deepEqual(ok(await call('GET', '/seasons', undefined, parent)).map(s => s.id), [seasonId]);
+  assert.equal((await call('GET', `/seasons/${other}`, undefined, parent)).status, 404);
+});
+
+test('copying the roster to a new season keeps parents linked to their child', async () => {
+  const next = ok(await call('POST', '/seasons', { name: 'Next winter', team: 'Hawks', copyPlayersFrom: seasonId }, admin)).id;
+  const parent = (await call('POST', '/login', { username: 'alex-mom', password: 'longpassword' })).cookie;
+  const d = ok(await call('GET', `/seasons/${next}`, undefined, parent));
+  assert.deepEqual(d.players.map(p => p.name), ['Alex']);
+});
+
+test('logging out ends the session', async () => {
+  const r = await call('POST', '/login', { username: 'coach', password: 'longpassword' });
+  ok(await call('POST', '/logout', undefined, r.cookie));
+  assert.equal((await call('GET', '/seasons', undefined, r.cookie)).status, 401);
+});

@@ -8,7 +8,7 @@
   const iso = d => d.toISOString().slice(0, 10);
   const dayOffset = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
 
-  const db = { seasons: [], players: [], games: [], stats: [], practices: [], practice_attendance: [], game_attendance: [] };
+  const db = { seasons: [], players: [], games: [], stats: [], practices: [], practice_attendance: [], game_attendance: [], sheets: [] };
   let nextId = 9001;
   const id = () => nextId++;
 
@@ -104,7 +104,8 @@
           players: db.players.filter(p => p.season_id === sid).sort((a, b) => (parseInt(a.number) || 999) - (parseInt(b.number) || 999)),
           stats: db.stats.filter(s => gids.has(s.game_id)),
           game_attendance: db.game_attendance.filter(a => gids.has(a.game_id)),
-          practice_attendance: db.practice_attendance.filter(a => pids.has(a.practice_id)) });
+          practice_attendance: db.practice_attendance.filter(a => pids.has(a.practice_id)),
+          sheets: db.sheets.filter(x => gids.has(x.game_id)) });
       }
       if (method === 'PUT') { Object.assign(byId(db.seasons, sid), { name: b.name, team: b.team }); return { ok: true }; }
       if (method === 'DELETE') { db.seasons = db.seasons.filter(s => s.id !== sid); return { ok: true }; }
@@ -120,6 +121,11 @@
       db.stats = db.stats.filter(s => s.player_id !== pid);
       return { ok: true };
     }
+    if ((m = /^\/games\/(\d+)\/sheets$/.exec(path))) {
+      const x = { id: id(), game_id: Number(m[1]), added_at: Date.now(), url: `data:${b.media_type || 'image/jpeg'};base64,${b.image}` };
+      db.sheets.push(x); return copy(x);
+    }
+    if ((m = /^\/sheets\/(\d+)$/.exec(path))) { db.sheets = db.sheets.filter(x => x.id !== Number(m[1])); return { ok: true }; }
     if (path === '/games' || (m = /^\/games\/(\d+)$/.exec(path))) {
       const gid = m ? Number(m[1]) : null;
       if (method === 'DELETE') { db.games = db.games.filter(g => g.id !== gid); db.stats = db.stats.filter(s => s.game_id !== gid); return { ok: true }; }

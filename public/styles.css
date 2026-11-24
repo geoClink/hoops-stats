@@ -238,3 +238,12 @@ a.tile.kid:hover { border-color: var(--accent); }
 .skip { position: absolute; left: .5rem; top: -3rem; z-index: 20; background: var(--card); color: var(--brand); padding: .5rem .9rem; border-radius: var(--r-md); }
 .skip:focus { top: .5rem; box-shadow: var(--focus); }
 main:focus, h1:focus { outline: none; }
+
+/* paper sheet photos */
+.sheets { margin: 1.5rem 0 1.25rem; }
+.sheets h2 { margin-top: 0; }
+.sheet-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .75rem; margin: .5rem 0 .75rem; }
+.sheet { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem; }
+.sheet img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; border-radius: var(--r-sm); background: var(--surface-2); }
+.sheet figcaption { font-size: var(--text-xs); color: var(--muted); margin-top: .4rem; }
+.button.busy { opacity: .6; pointer-events: none; }

@@ -87,7 +87,7 @@ if (new URLSearchParams(location.search).has('demo')) { sessionStorage.demo = '1
 const inDemo = () => sessionStorage.demo === '1';
 function loadDemo() {
   if (window.demoApi) return Promise.resolve();
-  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/demo.js?v=1'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the demo')); document.head.append(sc); });
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/demo.js?v=2'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the demo')); document.head.append(sc); });
 }
 async function api(path, opts = {}) {
   if (inDemo()) { await loadDemo(); return window.demoApi(path, opts); }
@@ -120,6 +120,16 @@ async function shrinkPhoto(file, max = 1800) {
   c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+// Paper sheet photos kept with a game. Parents never receive them (the server leaves them out).
+const sheetsFor = gid => (state.data?.sheets || []).filter(x => x.game_id === gid);
+const sheetUrl = x => x.url || `/api/sheets/${x.id}`;
+function sheetGallery(list, { editable = false } = {}) {
+  if (!list.length) return '<p class="muted small">No sheet photos yet.</p>';
+  return `<div class="sheet-list">${list.map((x, i) => `<figure class="sheet">
+    <a href="${esc(sheetUrl(x))}" target="_blank" rel="noopener"><img src="${esc(sheetUrl(x))}" alt="Paper stat sheet, photo ${i + 1}" loading="lazy"></a>
+    <figcaption>${x.pending ? 'Will be saved with the game' : `Added ${fmtDate(new Date(Number(x.added_at)).toISOString().slice(0, 10))}`}${editable ? ` · <button type="button" class="link danger" data-del-sheet="${x.id ?? ''}" data-pending="${x.pending ? i : ''}">Remove</button>` : ''}</figcaption>
+  </figure>`).join('')}</div>`;
 }
 function formData(form) { return Object.fromEntries(new FormData(form)); }
 
@@ -404,7 +414,7 @@ function viewGame(id) {
   <div class="page-head">
     <div><a href="#/" class="back">← Season</a><h1>${id === 'new' ? 'Enter a game' : noStatsYet ? `Enter stats: vs ${esc(g.opponent || 'Opponent')}` : 'Edit game'}</h1>
     <p class="muted">Copy the numbers from the paper stat sheet. “Here” is attendance; uncheck “Played” for anyone who came but sat out.</p></div>
-    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a>` : ''}${players.length ? `<label class="button" id="scanBtn"><span>Upload sheet photo</span><input type="file" id="scanFile" accept="image/*" class="file-hidden"></label>` : ''}${id !== 'new' ? `<a class="button" href="#/box/${g.id}">Print box score</a>` : ''}</div>
+    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a>` : ''}${players.length ? `<label class="button" id="scanBtn"><span>Fill in from sheet photo</span><input type="file" id="scanFile" accept="image/*" class="file-hidden"></label>` : ''}${id !== 'new' ? `<a class="button" href="#/box/${g.id}">Print box score</a>` : ''}</div>
   </div>
   <form id="game">
     <div class="game-info">
@@ -432,6 +442,15 @@ function viewGame(id) {
     </table></div>
     <p class="scan-note" id="scanNote" hidden></p>
     <p class="warn" id="scoreCheck"></p>
+    <section class="sheets" aria-labelledby="sheetsHead">
+      <h2 id="sheetsHead">Paper sheet</h2>
+      <p class="muted small">Keep a photo of the paper stat sheet as this game's original record. Coaches and view-only logins can see it; parents can't.</p>
+      <div id="sheetList"></div>
+      <div class="actions">
+        <label class="button" id="attachBtn"><span>Attach sheet photo</span><input type="file" id="attachFile" accept="image/*" multiple class="file-hidden"></label>
+        <label class="check" id="keepScanWrap" hidden><input type="checkbox" id="keepScan" checked> Keep the scanned photo with this game</label>
+      </div>
+    </section>
     <label>Notes <textarea name="notes" rows="2" placeholder="Anything worth remembering about this game">${esc(g.notes)}</textarea></label>
     <div class="form-actions">
       <button class="primary">Save game</button>
@@ -475,7 +494,7 @@ function viewGame(id) {
   });
   form.addEventListener('focusin', e => { if (e.target.matches('input[type=number]')) e.target.select(); });
 
-  // Upload sheet photo: a photo goes to the server, the numbers come back into the boxes for checking.
+  // Fill in from sheet photo: a photo goes to the server, the numbers come back into the boxes for checking.
   // The file input sits inside a <label>, so tapping it opens the photo picker natively (iPhone Safari included).
   const scanBtn = document.getElementById('scanBtn'), scanFile = document.getElementById('scanFile'), scanNote = document.getElementById('scanNote');
   const scanText = t => { scanBtn.querySelector('span').textContent = t; };
@@ -489,7 +508,9 @@ function viewGame(id) {
     scanFile.disabled = true; scanBtn.classList.add('busy'); scanText('Reading sheet…');
     note('Reading the sheet. This can take up to a minute…');
     try {
-      const out = await api('/scan', { method: 'POST', body: { season_id: state.seasonId, media_type: 'image/jpeg', image: await shrinkPhoto(file) } });
+      const image = await shrinkPhoto(file);
+      const out = await api('/scan', { method: 'POST', body: { season_id: state.seasonId, media_type: 'image/jpeg', image } });
+      scannedPhoto = image; document.getElementById('keepScanWrap').hidden = false;
       const byId = new Map(out.lines.map(l => [l.player_id, l]));
       let unsure = 0;
       form.querySelectorAll('tbody tr[data-pid]').forEach(tr => {
@@ -508,9 +529,47 @@ function viewGame(id) {
       recalc();
       note(`Filled in from the photo. Check the numbers against the sheet before saving.${unsure ? ` ${unsure} highlighted ${unsure === 1 ? 'box was' : 'boxes were'} hard to read.` : ''}${out.notes ? ' ' + out.notes : ''}`);
     } catch (err) { note(`Couldn't read the sheet: ${err.message}`, true); }
-    scanFile.disabled = false; scanBtn.classList.remove('busy'); scanText('Upload sheet photo');
+    scanFile.disabled = false; scanBtn.classList.remove('busy'); scanText('Fill in from sheet photo');
   };
   form.addEventListener('input', e => e.target.classList.remove('unsure'));
+
+  // Sheet photos: on a saved game they upload straight away; on a new game they wait for "Save game".
+  let scannedPhoto = null;
+  const pending = [];
+  const sheetList = document.getElementById('sheetList'), attachFile = document.getElementById('attachFile'), attachBtn = document.getElementById('attachBtn');
+  const paintSheets = () => {
+    const saved = id === 'new' ? [] : sheetsFor(g.id);
+    sheetList.innerHTML = sheetGallery([...saved, ...pending.map(image => ({ pending: true, url: 'data:image/jpeg;base64,' + image }))], { editable: true });
+  };
+  const uploadSheet = (gameId, image) => api(`/games/${gameId}/sheets`, { method: 'POST', body: { media_type: 'image/jpeg', image } });
+  paintSheets();
+  attachFile.onchange = async () => {
+    const files = [...attachFile.files];
+    attachFile.value = '';
+    if (!files.length) return;
+    attachBtn.classList.add('busy'); attachBtn.querySelector('span').textContent = 'Adding…';
+    try {
+      for (const f of files) {
+        const image = await shrinkPhoto(f, 2200);
+        if (id === 'new') pending.push(image);
+        else state.data.sheets.push(await uploadSheet(g.id, image));
+      }
+      toast(files.length === 1 ? 'Sheet photo added' : `${files.length} sheet photos added`);
+    } catch (err) { toast(err.message, true); }
+    attachBtn.classList.remove('busy'); attachBtn.querySelector('span').textContent = 'Attach sheet photo';
+    paintSheets();
+  };
+  sheetList.onclick = async e => {
+    const b = e.target.closest('[data-del-sheet]');
+    if (!b) return;
+    if (b.dataset.pending !== '') { pending.splice(Number(b.dataset.pending) - (id === 'new' ? 0 : sheetsFor(g.id).length), 1); return paintSheets(); }
+    if (!confirm('Remove this sheet photo? This cannot be undone.')) return;
+    try {
+      await api(`/sheets/${b.dataset.delSheet}`, { method: 'DELETE' });
+      state.data.sheets = state.data.sheets.filter(x => x.id !== Number(b.dataset.delSheet));
+      paintSheets(); toast('Sheet photo removed');
+    } catch (err) { toast(err.message, true); }
+  };
 
   form.onsubmit = async e => {
     e.preventDefault();
@@ -523,8 +582,13 @@ function viewGame(id) {
       body.lines.push(line);
     });
     try {
-      await api(id === 'new' ? '/games' : `/games/${id}`, { method: id === 'new' ? 'POST' : 'PUT', body });
-      await loadSeason(); toast('Game saved'); location.hash = '#/';
+      const saved = await api(id === 'new' ? '/games' : `/games/${id}`, { method: id === 'new' ? 'POST' : 'PUT', body });
+      const photos = [...pending, ...(scannedPhoto && document.getElementById('keepScan').checked ? [scannedPhoto] : [])];
+      let photoErr = null;
+      for (const image of photos) { try { await uploadSheet(saved.id, image); } catch (err) { photoErr = err; } }
+      await loadSeason();
+      photoErr ? toast(`Game saved, but a sheet photo wasn't: ${photoErr.message}`, true) : toast('Game saved');
+      location.hash = '#/';
     } catch (err) { toast(err.message, true); }
   };
   const del = document.getElementById('delGame');
@@ -556,7 +620,8 @@ function viewBoxScore(g, season, players, lineFor) {
     <tfoot ${isParent() ? 'hidden' : ''}><tr><td class="left">Team</td><td>${t.pts}</td><td>${t.fgm}-${t.fga}</td><td>${t.fg3m}-${t.fg3a}</td><td>${t.ftm}-${t.fta}</td>
       <td>${t.reb}</td><td>${t.ast}</td><td>${t.stl}</td><td>${t.blk}</td><td>${t.tov}</td><td>${t.pf}</td></tr></tfoot>
   </table></div>
-  ${g.notes ? `<p class="notes"><strong>Notes:</strong> ${esc(g.notes)}</p>` : ''}`;
+  ${g.notes ? `<p class="notes"><strong>Notes:</strong> ${esc(g.notes)}</p>` : ''}
+  ${!isParent() && sheetsFor(g.id).length ? `<section class="no-print"><h2>Paper sheet</h2>${sheetGallery(sheetsFor(g.id))}</section>` : ''}`;
 }
 
 function playerSection(p, { compact = false } = {}) {

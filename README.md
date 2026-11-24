@@ -57,10 +57,11 @@ Then open http://localhost:3000. With no settings it uses a built-in database sa
 2. **Settings → Logins** → add the coach (**Can edit** or **View only**). For families, choose **Parent** and tick their child: parents only ever see their own child's stats, badges, attendance and report page. Copying the roster into a new season keeps parents linked.
 3. **Schedule** (Season page) → add each game's date, time and who they're playing; several games on one day is fine. After the game, click it and copy in the stats from the paper sheet. Enter jumps to the next box; points add up automatically, and it warns if they don't match the final score.
 4. **At the game on a phone:** open the game → **Live entry (phone)**. Tap who's here, then pick a player and tap Made/Missed, Rebound, Steal and so on. The score adds itself up, Undo fixes mis-taps, and stats are kept on the phone if the gym has no signal, then saved when it's back.
-5. **From a photo of the paper sheet:** open the game → **Upload sheet photo** → take or pick a photo. The boxes fill in from the tally marks; hard-to-read ones are highlighted. Check them, then Save. Needs `ANTHROPIC_API_KEY` set in the Vercel project (Settings → Environment Variables), then a redeploy.
-6. **Practices:** on the Season page, add a practice and tap who came. Attendance shows on the season table, player pages and the report.
-7. Click a player to see game-by-game stats, a progress chart with trend line, early-vs-late season improvement, attendance, and badges (first basket, season highs, 50 points this season…).
-8. **Year-end report** → Print → "Save as PDF": a team summary page plus one page per player.
+5. **From a photo of the paper sheet:** open the game → **Fill in from sheet photo** → take or pick a photo. The boxes fill in from the tally marks; hard-to-read ones are highlighted. Check them, then Save. Needs `ANTHROPIC_API_KEY` set in the Vercel project (Settings → Environment Variables), then a redeploy.
+6. **Keep the paper sheet:** open the game → **Paper sheet → Attach sheet photo** (more than one page is fine). A photo used to fill in the stats is kept with the game too. Coaches and view-only logins see it on the box score; parents never do.
+7. **Practices:** on the Season page, add a practice and tap who came. Attendance shows on the season table, player pages and the report.
+8. Click a player to see game-by-game stats, a progress chart with trend line, early-vs-late season improvement, attendance, and badges (first basket, season highs, 50 points this season…).
+9. **Year-end report** → Print → "Save as PDF": a team summary page plus one page per player.
 
 Each game also has a printable box score. Next season: Settings → Start a new season (can copy the roster).
 
@@ -77,7 +78,7 @@ Built for an elementary team that keeps stats on a paper sheet. The aim was some
 - **Security basics.** Passwords are hashed with scrypt, the session cookie is HttpOnly and SameSite=Strict, repeated failed logins are blocked, and everything shown on the page is escaped.
 - **Accessible.** Text meets WCAG AA contrast. Keyboard users get a skip link, a visible focus ring, and focus moved to each new page's heading. Screen readers hear which toggles are on, which player a live-entry button is for, each tap as it's logged, and every chart's numbers.
 - **Printable.** The year-end report prints a team page plus one page per player.
-- **Tested.** `npm test` runs 16 tests with Node's built-in test runner and no extra libraries. The API tests run the real SQL on a throwaway in-memory Postgres: logins, view-only limits, login blocking, and that a parent can never load another child's data, even after the roster is copied to a new season. The stat tests cover points, percentages, early-vs-late improvement, attendance and badges. GitHub Actions runs them on every push.
+- **Tested.** `npm test` runs 17 tests with Node's built-in test runner and no extra libraries. The API tests run the real SQL on a throwaway in-memory Postgres: logins, view-only limits, login blocking, and that a parent can never load another child's data or the paper sheet photos, even after the roster is copied to a new season. The stat tests cover points, percentages, early-vs-late improvement, attendance and badges. GitHub Actions runs them on every push.
 
 ## Files
 

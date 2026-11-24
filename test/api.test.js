@@ -96,6 +96,30 @@ test('copying the roster to a new season keeps parents linked to their child', a
   assert.deepEqual(d.players.map(p => p.name), ['Alex']);
 });
 
+test('sheet photos: coaches add them, view-only can look, parents never get them', async () => {
+  const image = Buffer.alloc(300, 7).toString('base64');
+  const sheet = ok(await call('POST', `/games/${gameId}/sheets`, { media_type: 'image/jpeg', image }, admin));
+  assert.equal(sheet.game_id, gameId);
+
+  const viewer = (await call('POST', '/login', { username: 'helper', password: 'longpassword' })).cookie;
+  assert.deepEqual(ok(await call('GET', `/seasons/${seasonId}`, undefined, viewer)).sheets.map(x => x.id), [sheet.id]);
+  const res = { headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b; } };
+  await handle({ method: 'GET', headers: { cookie: viewer }, socket: {} }, res, `/api/sheets/${sheet.id}`);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['content-type'], 'image/jpeg');
+  assert.equal(Buffer.compare(res.body, Buffer.from(image, 'base64')), 0);
+  assert.equal((await call('POST', `/games/${gameId}/sheets`, { media_type: 'image/jpeg', image }, viewer)).status, 403);
+  assert.equal((await call('DELETE', `/sheets/${sheet.id}`, undefined, viewer)).status, 403);
+
+  const parent = (await call('POST', '/login', { username: 'alex-mom', password: 'longpassword' })).cookie;
+  assert.deepEqual(ok(await call('GET', `/seasons/${seasonId}`, undefined, parent)).sheets, []);
+  assert.equal((await call('GET', `/sheets/${sheet.id}`, undefined, parent)).status, 403);
+
+  assert.equal((await call('POST', `/games/${gameId}/sheets`, { media_type: 'image/gif', image }, admin)).status, 400);
+  ok(await call('DELETE', `/sheets/${sheet.id}`, undefined, admin));
+  assert.deepEqual(ok(await call('GET', `/seasons/${seasonId}`, undefined, admin)).sheets, []);
+});
+
 test('logging out ends the session', async () => {
   const r = await call('POST', '/login', { username: 'coach', password: 'longpassword' });
   ok(await call('POST', '/logout', undefined, r.cookie));

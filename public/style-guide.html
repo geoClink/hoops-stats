@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hoops Stats style guide</title>
+  <meta name="description" content="Colors, type, spacing and components used in Hoops Stats.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=8">
+  <style>
+    /* Only the guide's own layout. Everything shown comes from styles.css. */
+    main > section { margin-top: var(--space-8); scroll-margin-top: var(--space-5); }
+    main > section > h2 { font-size: var(--text-xl); margin: 0 0 var(--space-1); }
+    main > section > p { max-width: 65ch; margin: 0 0 var(--space-5); }
+    h3 { margin: var(--space-6) 0 var(--space-3); }
+    code { font-size: var(--text-xs); overflow-wrap: anywhere; }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: var(--space-4); }
+    .swatch { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: var(--text-xs); }
+    .swatch i { display: block; height: 56px; border-bottom: 1px solid var(--line); }
+    .swatch div { padding: var(--space-3) var(--space-4) var(--space-4); }
+    .swatch span { display: block; color: var(--muted); }
+    .spec { display: grid; grid-template-columns: 11rem 1fr; gap: var(--space-5); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+    .spec small { display: block; color: var(--muted); font-size: var(--text-xs); }
+    .spec .bar { height: 16px; background: var(--brand); }
+    .corners { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+    .corners i { display: block; width: 96px; height: 64px; background: var(--card); border: 2px solid var(--brand); margin-bottom: var(--space-2); }
+    .contrast td:first-child span { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: var(--r-sm); }
+    .phone { max-width: 400px; }
+    .toast.still { position: static; display: inline-block; transform: none; }
+    @media (max-width: 600px) { .spec { grid-template-columns: 1fr; gap: var(--space-2); } .topbar nav { flex-wrap: wrap; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#guide">Skip to content</a>
+  <header class="topbar">
+    <a href="/" class="brand"><span class="ball" aria-hidden="true"></span>Hoops Stats</a>
+    <nav aria-label="Style guide">
+      <a href="#color">Color</a><a href="#type">Type</a><a href="#spacing">Spacing</a><a href="#components">Components</a><a href="#phone">Phone entry</a>
+    </nav>
+  </header>
+  <main id="guide" tabindex="-1">
+    <h1>Style guide</h1>
+    <p class="muted">The parts Hoops Stats is built from. This page uses the app's own stylesheet, so a change there shows up here. Names and numbers are made up.</p>
+
+    <section id="color">
+      <h2>Color</h2>
+      <p>Navy is for the frame and for what's selected. Orange marks the one main action on a page. Green and red always mean good and bad, never decoration.</p>
+      <div id="colors"></div>
+      <h3>Contrast</h3>
+      <p>Normal text needs at least 4.5 to 1 (WCAG AA). These are measured from the current colors.</p>
+      <div class="table-wrap"><table class="stats contrast"><thead><tr><th class="left" scope="col">Pair</th><th scope="col">Ratio</th><th scope="col">AA text</th></tr></thead><tbody id="contrast"></tbody></table></div>
+    </section>
+
+    <section id="type">
+      <h2>Type</h2>
+      <p>The device's own font, so nothing has to download at the gym. Body text is 15px. Numbers in tables line up in columns.</p>
+      <div id="types"></div>
+    </section>
+
+    <section id="spacing">
+      <h2>Spacing and corners</h2>
+      <p>Every margin, padding and gap uses one of these steps. Use the small ones inside a control, the middle ones inside a card, and the large ones between sections.</p>
+      <div id="spaces"></div>
+      <h3>Corners</h3>
+      <div class="corners" id="corners"></div>
+    </section>
+
+    <section id="components">
+      <h2>Components</h2>
+      <p>Reuse these before making something new.</p>
+
+      <h3>Buttons</h3>
+      <p>One primary button per page. Danger is for deleting. Tab to a button to see the focus ring.</p>
+      <div class="actions">
+        <button type="button" class="primary">Save game</button>
+        <button type="button">Print</button>
+        <button type="button" class="danger">Delete game</button>
+        <button type="button" class="link">Log out</button>
+      </div>
+
+      <h3>Form fields</h3>
+      <div class="inline">
+        <label>Opponent <input value="Lakeside"></label>
+        <label>Our score <input class="num" type="number" value="24"></label>
+        <label>Season <select><option>Winter</option><option>Spring</option></select></label>
+        <label class="check"><input type="checkbox" checked> Copy the roster</label>
+      </div>
+      <p class="error">Game date is required</p>
+
+      <h3>Stat tiles</h3>
+      <div class="tiles">
+        <div class="tile"><span class="tile-label">Points leader</span><strong>Maya</strong><span class="muted">8.5 per game</span></div>
+        <div class="tile"><span class="tile-label">Record</span><strong>5-2</strong></div>
+        <div class="tile"><span class="tile-label">Shooting</span><strong>41%</strong><span class="muted">22 shots per game</span></div>
+      </div>
+
+      <h3>Game list</h3>
+      <div class="games">
+        <div class="game-row"><span class="date">Jan 10<small>9:00 AM</small></span><span>vs Lakeside</span><span><b class="res res-W">W</b> 24–18</span></div>
+        <div class="game-row"><span class="date">Jan 17<small>10:30 AM</small></span><span>vs Pine Grove</span><span><b class="res res-L">L</b> 16–20</span></div>
+        <div class="game-row"><span class="date">Jan 24<small>9:00 AM</small></span><span>vs Riverside</span><span class="tag">Upcoming</span></div>
+      </div>
+
+      <h3>Stats table</h3>
+      <div class="table-wrap"><table class="stats">
+        <thead><tr><th class="left" scope="col">Player</th><th scope="col">PTS</th><th scope="col">FG</th><th scope="col">REB</th><th scope="col">AST</th></tr></thead>
+        <tbody><tr><td class="left">#4 Maya</td><td>10</td><td>5-9</td><td>6</td><td>2</td></tr><tr><td class="left">#11 Zoe</td><td>6</td><td>3-8</td><td>4</td><td>1</td></tr><tr class="dnp"><td class="left">#7 Ella</td><td colspan="4">Did not play</td></tr></tbody>
+        <tfoot><tr><td class="left">Team</td><td>16</td><td>8-17</td><td>10</td><td>3</td></tr></tfoot>
+      </table></div>
+
+      <h3>Entry boxes</h3>
+      <p>Yellow means the photo scan wasn't sure. Red means the number can't be right, such as more makes than attempts.</p>
+      <div class="entry actions">
+        <input type="number" value="4" aria-label="Normal box"> Normal
+        <input type="number" class="unsure" value="5" aria-label="Unsure box"> Check this
+        <input type="number" class="bad" value="9" aria-label="Error box"> Not possible
+      </div>
+
+      <h3>Filters</h3>
+      <div class="chart-pick" id="chips">
+        <button type="button" class="chip on" aria-pressed="true">Points</button><button type="button" class="chip" aria-pressed="false">Rebounds</button><button type="button" class="chip" aria-pressed="false">Steals</button>
+      </div>
+
+      <h3>Chart</h3>
+      <p>The solid orange line is each game. The dashed navy line is the trend.</p>
+      <figure class="chart"><figcaption>Points per game <span class="legend"><i></i>Each game <i class="lg-trend"></i>Trend</span></figcaption>
+        <svg viewBox="0 0 600 170" role="img" aria-label="Example chart: points go from 4 to 10 over five games">
+          <g class="axis"><text x="8" y="24">10</text><text x="14" y="84">5</text><text x="14" y="144">0</text></g>
+          <path class="grid" d="M34 20H590M34 80H590M34 140H590"/>
+          <path class="trend" d="M50 94L570 24.4"/>
+          <path class="line" d="M50 92L180 68L310 80L440 32L570 20"/>
+          <g class="dot"><circle cx="50" cy="92" r="4"/><circle cx="180" cy="68" r="4"/><circle cx="310" cy="80" r="4"/><circle cx="440" cy="32" r="4"/><circle cx="570" cy="20" r="4"/></g>
+        </svg></figure>
+
+      <h3>Badges</h3>
+      <div class="badges">
+        <div class="badge badge-first"><span class="medal" aria-hidden="true"></span><div><b>First basket</b><small>vs Lakeside</small></div></div>
+        <div class="badge badge-high"><span class="medal" aria-hidden="true"></span><div><b>Season high</b><small>10 points</small></div></div>
+        <div class="badge badge-big"><span class="medal" aria-hidden="true"></span><div><b>Double digits</b><small>vs Riverside</small></div></div>
+        <div class="badge badge-total"><span class="medal" aria-hidden="true"></span><div><b>50 points</b><small>Season total</small></div></div>
+        <div class="badge badge-team"><span class="medal" aria-hidden="true"></span><div><b>Never missed a practice</b><small>12 practices</small></div></div>
+      </div>
+
+      <h3>Messages</h3>
+      <p class="scan-note">Check the yellow boxes before saving.</p>
+      <p class="scan-note bad">That photo couldn't be read. Try again with more light.</p>
+      <p><span class="toast still">Game saved</span> <span class="toast still bad">Couldn't save</span></p>
+    </section>
+
+    <section id="phone">
+      <h2>Phone entry</h2>
+      <p>Made for one thumb during a game. Stat buttons are at least 64px tall, and made and missed differ by label as well as color.</p>
+      <div class="phone">
+        <div class="scoreboard"><div class="side"><span>Hawks</span><b>14</b></div><div class="side"><span>Lakeside</span><b>10</b></div></div>
+        <div class="chips-row"><button type="button" class="pchip on" aria-pressed="true">Maya<small>6 pts</small></button><button type="button" class="pchip" aria-pressed="false">Zoe<small>4 pts</small></button><button type="button" class="pchip" aria-pressed="false">Ella<small>0 pts</small></button></div>
+        <div class="shot-grid"><button type="button" class="made">2 pts<small>Made</small></button><button type="button" class="miss">2 pts<small>Missed</small></button></div>
+        <div class="stat-grid"><button type="button">Rebound<small>3</small></button><button type="button">Assist<small>1</small></button><button type="button">Steal<small>2</small></button></div>
+        <h3>Who's here</h3>
+        <div class="roster-pick"><button type="button" class="pick on" aria-pressed="true">#4 Maya</button><button type="button" class="pick" aria-pressed="false">#7 Ella</button></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const css = getComputedStyle(document.documentElement);
+    const val = t => css.getPropertyValue('--' + t).trim();
+    const fill = (id, html) => { document.getElementById(id).innerHTML = html; };
+
+    const COLORS = {
+      Base: { ink: 'Main text', muted: 'Labels and secondary text', line: 'Borders', 'line-strong': 'Borders on hover', bg: 'Page', card: 'Cards and fields', 'surface-2': 'Table header and totals', hover: 'Table row on hover' },
+      Brand: { brand: 'Top bar, links, selected', 'on-brand': 'Text on a dark fill', 'on-brand-muted': 'Small text on navy', accent: 'Decoration only, not text', 'accent-strong': 'Main button, orange text', 'accent-hover': 'Main button on hover', 'ball-line': 'Lines on the ball' },
+      Status: { good: 'Wins, improvement', 'good-soft': 'Made, present', 'good-line': 'Border for made', bad: 'Losses, errors, delete', 'bad-soft': 'Error background', 'bad-line': 'Error border', 'miss-soft': 'Missed shot', 'miss-line': 'Border for missed', warn: 'Warning text', 'warn-soft': 'Warning background', 'warn-line': 'Warning border', 'warn-strong': 'Box to check' },
+      Badges: { gold: 'Big-game medal', purple: 'Team medal' },
+    };
+    fill('colors', Object.entries(COLORS).map(([group, set]) => `<h3>${group}</h3><div class="swatches">${Object.entries(set).map(([t, use]) =>
+      `<div class="swatch"><i style="background:var(--${t})"></i><div><code>--${t}</code><span>${val(t)}</span>${use}</div></div>`).join('')}</div>`).join(''));
+
+    const lum = hex => {
+      const h = hex.slice(1), full = h.length === 3 ? [...h].map(c => c + c).join('') : h;
+      const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+      return .2126 * r + .7152 * g + .0722 * b;
+    };
+    const ratio = (a, b) => { const [x, y] = [lum(val(a)), lum(val(b))].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+    fill('contrast', [['ink', 'bg'], ['muted', 'bg'], ['muted', 'card'], ['brand', 'bg'], ['on-brand', 'brand'], ['on-brand-muted', 'brand'], ['on-brand', 'accent-strong'], ['accent-strong', 'card'], ['on-brand', 'good'], ['good', 'good-soft'], ['on-brand', 'bad'], ['bad', 'bad-soft'], ['bad', 'bg'], ['muted', 'miss-soft'], ['warn', 'bg'], ['ink', 'warn-soft']]
+      .map(([f, b]) => { const r = ratio(f, b); return `<tr><td class="left"><span style="color:var(--${f});background:var(--${b})">${f} on ${b}</span></td><td>${(Math.floor(r * 100) / 100).toFixed(2)}</td><td>${r >= 4.5 ? 'Pass' : '<b class="danger">Fail</b>'}</td></tr>`; }).join(''));
+
+    const spec = (t, use, sample) => `<div class="spec"><div><code>--${t}</code><small>${val(t)} · ${use}</small></div>${sample}</div>`;
+    fill('types', Object.entries({ 'text-2xl': 'Scoreboard', 'text-xl': 'Page title', 'text-stat': 'Number in a tile', 'text-lg': 'Section title', 'text-md': 'Small heading, phone buttons', 'text-sm': 'Form labels, notes', 'text-xs': 'Table headers, captions' })
+      .map(([t, use]) => spec(t, use, `<span style="font-size:var(--${t})">Hawks 24, Lakeside 18</span>`)).join(''));
+    fill('spaces', ['Label to field', 'Tight gaps', 'Between buttons', 'Between tiles', 'Inside cards', 'Page edge, columns', 'Login card', 'Empty pages']
+      .map((use, i) => spec('space-' + (i + 1), use, `<div class="bar" style="width:var(--space-${i + 1})"></div>`)).join(''));
+    fill('corners', Object.entries({ 'r-sm': 'Fields', 'r-md': 'Buttons', radius: 'Cards', 'r-lg': 'Login card', 'r-pill': 'Filters' })
+      .map(([t, use]) => `<div><i style="border-radius:var(--${t})"></i><code>--${t}</code><br><span class="muted small">${use}</span></div>`).join(''));
+
+    // Let the toggles toggle, so both states can be seen.
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[aria-pressed]'); if (!b) return;
+      const set = (x, on) => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); };
+      if (b.matches('.pick')) return set(b, !b.classList.contains('on'));
+      b.parentElement.querySelectorAll('[aria-pressed]').forEach(x => set(x, x === b));
+    });
+  </script>
+</body>
+</html>

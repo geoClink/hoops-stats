@@ -77,6 +77,7 @@ Built for an elementary team that keeps stats on a paper sheet. The aim was some
 - **Charts drawn by hand in SVG.** These are the progress lines, a least-squares trend line, and early-vs-late season comparisons, with no chart library.
 - **Security basics.** Passwords are hashed with scrypt, the session cookie is HttpOnly and SameSite=Strict, repeated failed logins are blocked, and everything shown on the page is escaped.
 - **Accessible.** Text meets WCAG AA contrast. Keyboard users get a skip link, a visible focus ring, and focus moved to each new page's heading. Screen readers hear which toggles are on, which player a live-entry button is for, each tap as it's logged, and every chart's numbers.
+- **One set of design rules.** Colors, text sizes, spacing and corners are named once in `styles.css`. The [style guide](https://hoops-stats-hazel.vercel.app/style-guide.html) shows them with every main component, reads its values from the live stylesheet, and measures text contrast.
 - **Printable.** The year-end report prints a team page plus one page per player.
 - **Tested.** `npm test` runs 17 tests with Node's built-in test runner and no extra libraries. The API tests run the real SQL on a throwaway in-memory Postgres: logins, view-only limits, login blocking, and that a parent can never load another child's data or the paper sheet photos, even after the roster is copied to a new season. The stat tests cover points, percentages, early-vs-late improvement, attendance and badges. GitHub Actions runs them on every push.
 

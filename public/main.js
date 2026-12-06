@@ -21,6 +21,12 @@ const isParent = () => state.me?.role === 'parent';
 const ROLE_LABEL = { admin: 'Can edit', viewer: 'View only', parent: 'Parent' };
 const pts = l => 2 * l.fg2m + 3 * l.fg3m + l.ftm;
 const pct = (m, a) => a ? Math.round(100 * m / a) + '%' : '–';
+// A stat nobody on the team has all season wasn't being counted: show a dash, not 0.
+const tracked = k => state.data.tracked ? state.data.tracked.includes(k) : state.data.stats.some(l => l[k] > 0);
+const NOT_TRACKED = '<span class="muted" title="Not tracked"><span aria-hidden="true">–</span><span class="sr-only">Not tracked</span></span>';
+const num = (l, k) => tracked(k) ? l[k] : NOT_TRACKED;
+const shots = (l, m, a) => tracked(m) || tracked(a) ? `${l[m]}-${l[a]}` : NOT_TRACKED;
+const canChart = ([k]) => !STATS.some(([x]) => x === k) || tracked(k);
 const avg = (n, gp) => gp ? (n / gp).toFixed(1) : '–';
 const fmtDate = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const longDate = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
@@ -166,6 +172,7 @@ function result(g) {
 function impRowsHtml(imp) {
   const fmt = (v, isPct) => v == null ? '–' : isPct ? Math.round(v) + '%' : v.toFixed(1);
   return imp.map(r => {
+    if (!canChart([r.k])) return `<tr><td class="left">${r.label}</td><td>${NOT_TRACKED}</td><td>${NOT_TRACKED}</td><td></td></tr>`;
     let cls = '', arrow = '';
     if (r.early != null && r.late != null && Math.abs(r.late - r.early) >= (r.isPct ? 1 : 0.1)) {
       const up = r.late > r.early;
@@ -218,7 +225,7 @@ function teamSection() {
     <div class="tile"><span class="tile-label">Shooting</span><strong>${pct(t.fgm, t.fga)}</strong><span class="muted">${avg(t.fga, n)} shots per game</span></div>
   </div>
   <div class="two-col">
-    <div><div class="no-print chart-pick" id="teamPick">${TEAM_TRACK.map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
+    <div><div class="no-print chart-pick" id="teamPick">${TEAM_TRACK.filter(canChart).map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
       <div id="teamChart">${teamChart(lines, 'score')}</div></div>
     <div>${imp ? `<h3>Getting better?</h3><p class="muted small">Team average per game in the ${half === 1 ? 'first game vs. the last game' : `first ${half} vs. the last ${half} games`}.</p>
       <table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRowsHtml(imp)}</tbody></table>`
@@ -228,8 +235,8 @@ function teamSection() {
   <div class="table-wrap"><table class="stats">
     <thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>Score</th><th>FG</th><th>FG%</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th></tr></thead>
     <tbody>${lines.map(l => { const r = result(l.game); return `<tr><td class="left">${fmtDate(l.game.date)}</td><td class="left">${esc(l.game.opponent || 'Opponent')}</td>
-      <td>${r ? `<b class="res res-${r}">${r}</b> ${l.game.team_score}–${l.game.opp_score}` : l.score}</td><td>${l.fgm}-${l.fga}</td><td>${pct(l.fgm, l.fga)}</td><td>${l.ftm}-${l.fta}</td>
-      <td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td></tr>`; }).join('')}</tbody>
+      <td>${r ? `<b class="res res-${r}">${r}</b> ${l.game.team_score}–${l.game.opp_score}` : l.score}</td><td>${l.fgm}-${l.fga}</td><td>${pct(l.fgm, l.fga)}</td><td>${shots(l, 'ftm', 'fta')}</td>
+      <td>${num(l, 'reb')}</td><td>${num(l, 'ast')}</td><td>${num(l, 'stl')}</td><td>${num(l, 'blk')}</td><td>${num(l, 'tov')}</td></tr>`; }).join('')}</tbody>
   </table></div>`;
 }
 
@@ -340,11 +347,12 @@ function viewSeason() {
     <thead><tr><th class="left">Player</th><th title="Games played">GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FG%</th><th>3P%</th><th>FT%</th><th title="Games attended">Att.</th><th title="Practices attended">Prac.</th></tr></thead>
     <tbody>${rows.map(({ p, t, a }) => `<tr>
       <td class="left"><a href="#/player/${p.id}">${esc(playerLabel(p))}</a></td><td>${t.gp}</td><td><strong>${t.pts}</strong></td><td>${avg(t.pts, t.gp)}</td>
-      <td>${t.reb}</td><td>${avg(t.reb, t.gp)}</td><td>${t.ast}</td><td>${t.stl}</td><td>${t.blk}</td><td>${t.tov}</td><td>${t.pf}</td>
+      <td>${num(t, 'reb')}</td><td>${avg(t.reb, t.gp)}</td><td>${num(t, 'ast')}</td><td>${num(t, 'stl')}</td><td>${num(t, 'blk')}</td><td>${num(t, 'tov')}</td><td>${num(t, 'pf')}</td>
       <td>${pct(t.fgm, t.fga)}</td><td>${pct(t.fg3m, t.fg3a)}</td><td>${pct(t.ftm, t.fta)}</td>
       <td>${attText(a.gHere, a.gTotal)}</td><td>${attText(a.pHere, a.pTotal)}</td></tr>`).join('') ||
       `<tr><td colspan="16" class="muted">No players yet. ${isAdmin() ? '<a href="#/settings">Add players</a>' : ''}</td></tr>`}</tbody>
   </table></div>
+  ${state.data.stats.length ? '<p class="muted small">A dash (–) means the stat isn\'t tracked, or there were no shots to count.</p>' : ''}
 
   <h2>Schedule</h2>
   ${isAdmin() ? `<form id="schedule" class="inline card">
@@ -614,11 +622,11 @@ function viewBoxScore(g, season, players, lineFor) {
       const l = lineFor(p.id);
       if (!l) return `<tr class="dnp"><td class="left">${esc(playerLabel(p))}</td><td colspan="10" class="muted">Did not play</td></tr>`;
       return `<tr><td class="left">${esc(playerLabel(p))}</td><td><strong>${pts(l)}</strong></td>
-        <td>${l.fg2m + l.fg3m}-${l.fg2a + l.fg3a}</td><td>${l.fg3m}-${l.fg3a}</td><td>${l.ftm}-${l.fta}</td>
-        <td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td><td>${l.pf}</td></tr>`;
+        <td>${l.fg2m + l.fg3m}-${l.fg2a + l.fg3a}</td><td>${shots(l, 'fg3m', 'fg3a')}</td><td>${shots(l, 'ftm', 'fta')}</td>
+        <td>${num(l, 'reb')}</td><td>${num(l, 'ast')}</td><td>${num(l, 'stl')}</td><td>${num(l, 'blk')}</td><td>${num(l, 'tov')}</td><td>${num(l, 'pf')}</td></tr>`;
     }).join('')}</tbody>
-    <tfoot ${isParent() ? 'hidden' : ''}><tr><td class="left">Team</td><td>${t.pts}</td><td>${t.fgm}-${t.fga}</td><td>${t.fg3m}-${t.fg3a}</td><td>${t.ftm}-${t.fta}</td>
-      <td>${t.reb}</td><td>${t.ast}</td><td>${t.stl}</td><td>${t.blk}</td><td>${t.tov}</td><td>${t.pf}</td></tr></tfoot>
+    <tfoot ${isParent() ? 'hidden' : ''}><tr><td class="left">Team</td><td>${t.pts}</td><td>${t.fgm}-${t.fga}</td><td>${shots(t, 'fg3m', 'fg3a')}</td><td>${shots(t, 'ftm', 'fta')}</td>
+      <td>${num(t, 'reb')}</td><td>${num(t, 'ast')}</td><td>${num(t, 'stl')}</td><td>${num(t, 'blk')}</td><td>${num(t, 'tov')}</td><td>${num(t, 'pf')}</td></tr></tfoot>
   </table></div>
   ${g.notes ? `<p class="notes"><strong>Notes:</strong> ${esc(g.notes)}</p>` : ''}
   ${!isParent() && sheetsFor(g.id).length ? `<section class="no-print"><h2>Paper sheet</h2>${sheetGallery(sheetsFor(g.id))}</section>` : ''}`;
@@ -647,7 +655,7 @@ function playerSection(p, { compact = false } = {}) {
   ${badgeList(p.id, compact ? 8 : 0)}
   <div class="two-col">
     <div>${compact ? lineChart(lines.map(l => l.pts), labels, { title: 'Points per game', height: 160 })
-      : `<div class="no-print chart-pick">${TRACK.map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
+      : `<div class="no-print chart-pick">${TRACK.filter(canChart).map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
          <div id="chartBox">${lineChart(lines.map(l => l.pts), labels, { title: 'Points per game' })}</div>`}</div>
     <div>${imp ? `<h3>Improvement</h3><p class="muted small">Per-game average in the first ${half} vs. the last ${half} games played.</p>
       <table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRows}</tbody></table>`
@@ -657,11 +665,11 @@ function playerSection(p, { compact = false } = {}) {
   <div class="table-wrap"><table class="stats">
     <thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th></tr></thead>
     <tbody>${lines.map(l => `<tr><td class="left">${fmtDate(l.game.date)}</td><td class="left">${esc(l.game.opponent)}</td><td><strong>${l.pts}</strong></td>
-      <td>${l.fg2m + l.fg3m}-${l.fg2a + l.fg3a}</td><td>${l.fg3m}-${l.fg3a}</td><td>${l.ftm}-${l.fta}</td>
-      <td>${l.reb}</td><td>${l.ast}</td><td>${l.stl}</td><td>${l.blk}</td><td>${l.tov}</td><td>${l.pf}</td></tr>`).join('') ||
+      <td>${l.fg2m + l.fg3m}-${l.fg2a + l.fg3a}</td><td>${shots(l, 'fg3m', 'fg3a')}</td><td>${shots(l, 'ftm', 'fta')}</td>
+      <td>${num(l, 'reb')}</td><td>${num(l, 'ast')}</td><td>${num(l, 'stl')}</td><td>${num(l, 'blk')}</td><td>${num(l, 'tov')}</td><td>${num(l, 'pf')}</td></tr>`).join('') ||
       '<tr><td colspan="12" class="muted">No games played yet.</td></tr>'}</tbody>
-    ${lines.length ? `<tfoot><tr><td class="left" colspan="2">Season</td><td>${t.pts}</td><td>${t.fgm}-${t.fga}</td><td>${t.fg3m}-${t.fg3a}</td><td>${t.ftm}-${t.fta}</td>
-      <td>${t.reb}</td><td>${t.ast}</td><td>${t.stl}</td><td>${t.blk}</td><td>${t.tov}</td><td>${t.pf}</td></tr></tfoot>` : ''}
+    ${lines.length ? `<tfoot><tr><td class="left" colspan="2">Season</td><td>${t.pts}</td><td>${t.fgm}-${t.fga}</td><td>${shots(t, 'fg3m', 'fg3a')}</td><td>${shots(t, 'ftm', 'fta')}</td>
+      <td>${num(t, 'reb')}</td><td>${num(t, 'ast')}</td><td>${num(t, 'stl')}</td><td>${num(t, 'blk')}</td><td>${num(t, 'tov')}</td><td>${num(t, 'pf')}</td></tr></tfoot>` : ''}
   </table></div>`;
 }
 
@@ -739,7 +747,7 @@ function viewReport() {
     <h2>Player totals</h2>
     <table class="stats"><thead><tr><th class="left">Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FG%</th><th>FT%</th><th>Games here</th><th>Practices</th></tr></thead>
     <tbody>${rows.map(({ p, t }) => `<tr><td class="left">${esc(playerLabel(p))}</td><td>${t.gp}</td><td><strong>${t.pts}</strong></td><td>${avg(t.pts, t.gp)}</td>
-      <td>${t.reb}</td><td>${t.ast}</td><td>${t.stl}</td><td>${t.blk}</td><td>${t.tov}</td><td>${pct(t.fgm, t.fga)}</td><td>${pct(t.ftm, t.fta)}</td>
+      <td>${num(t, 'reb')}</td><td>${num(t, 'ast')}</td><td>${num(t, 'stl')}</td><td>${num(t, 'blk')}</td><td>${num(t, 'tov')}</td><td>${pct(t.fgm, t.fga)}</td><td>${pct(t.ftm, t.fta)}</td>
       ${(a => `<td>${attText(a.gHere, a.gTotal)}</td><td>${attText(a.pHere, a.pTotal)}</td>`)(attendance(p.id))}</tr>`).join('')}</tbody></table>
     <h2>Results</h2>
     <table class="stats"><thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>Result</th><th>Score</th></tr></thead>

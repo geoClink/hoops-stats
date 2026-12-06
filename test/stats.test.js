@@ -89,3 +89,15 @@ test('badges: first basket, season high, double digits, points milestone', () =>
   assert.ok(titles.some(t => t.startsWith('Season high: 14 points')), titles.join(' | '));
   assert.ok(titles.includes('25 points this season'), titles.join(' | '));
 });
+
+test('a stat nobody has all season shows a dash; a tracked stat keeps its 0', () => {
+  setData({ stats: [{ game_id: 1, player_id: 1, ...line({ fg2a: 2, blk: 1 }) }, { game_id: 1, player_id: 2, ...line() }] });
+  const zero = JSON.stringify(line());
+  assert.equal(run(`num(${zero}, 'blk')`), 0);
+  assert.match(run(`num(${zero}, 'tov')`), /Not tracked/);
+  assert.match(run(`shots(${zero}, 'ftm', 'fta')`), /Not tracked/);
+  // A parent's page only has their child's lines, so the server's list decides.
+  setData({ tracked: ['stl', 'fta'], stats: [{ game_id: 1, player_id: 1, ...line() }] });
+  assert.equal(run(`num(${zero}, 'stl')`), 0);
+  assert.equal(run(`shots(${zero}, 'ftm', 'fta')`), '0-0');
+});

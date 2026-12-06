@@ -78,6 +78,8 @@ test("a parent sees only their own child's players, stats and attendance", async
   assert.deepEqual(d.players.map(p => p.id), [kidA]);
   assert.ok(d.stats.every(s => s.player_id === kidA) && d.stats.length === 1);
   assert.ok(d.game_attendance.every(a => a.player_id === kidA));
+  // The other child's 3-pointer means the team tracks 3s, though this parent never sees that line.
+  assert.deepEqual(d.tracked, ['fg2m', 'fg2a', 'fg3m', 'fg3a']);
   assert.equal((await call('PUT', `/players/${kidB}`, { name: 'Hacked', number: '0' }, parent)).status, 403);
 });
 

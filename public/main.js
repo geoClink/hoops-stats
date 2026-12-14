@@ -777,23 +777,51 @@ function handoutSaved(season) {
   return saved;
 }
 // Text a coach can click to change; plain text for everyone else.
-const ed = (f, v) => isAdmin() ? `<span class="handout-edit" contenteditable="plaintext-only" spellcheck="${f === 'note' || /^p\d+$/.test(f)}" data-f="${f}">${esc(String(v))}</span>` : esc(String(v));
+const OLD_NOTE = 'Great season, Pups! Every basket, rebound and steal was a team effort. We are so proud of you!';
+const NOTE = 'Great season, Pups! Every basket, rebound, assist, blocked shot and steal was a team effort. We are so proud of you!';
+const ed = (f, v) => isAdmin() ? `<span class="handout-edit" spellcheck="${f === 'note' || /^p\d+$/.test(f)}" data-f="${f}">${esc(String(v))}</span>` : esc(String(v));
 // Save a moment after typing stops.
 function bindHandoutEdits(season, saved) {
-  let timer;
+  if (!isAdmin()) return;
   const $status = $app.querySelector('.ho-status');
-  $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {
-    saved[el.dataset.f] = el.textContent.trim();
-    $status.textContent = 'Saving…';
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      try {
-        await api(`/seasons/${season.id}/handout`, { method: 'PUT', body: saved });
-        season.handout = JSON.stringify(saved);
-        $status.textContent = 'Saved';
-      } catch (e) { $status.textContent = 'Not saved: ' + e.message; }
-    }, 600);
-  }));
+  const fields = [...$app.querySelectorAll('.handout-edit')];
+  const actions = $app.querySelector('.page-head .actions');
+  const $edit = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Edit wording' });
+  const $save = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: 'Save', hidden: true });
+  const $cancel = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Cancel', hidden: true });
+  actions.prepend($edit, $save, $cancel);
+  const printBtn = actions.querySelector('button[onclick="print()"]');
+  let before = {};
+  const setEditing = on => {
+    $app.classList.toggle('ho-editing', on);
+    fields.forEach(el => on ? el.setAttribute('contenteditable', 'plaintext-only') : el.removeAttribute('contenteditable'));
+    $edit.hidden = on; $save.hidden = !on; $cancel.hidden = !on;
+    if (printBtn) printBtn.hidden = on;
+  };
+  $edit.addEventListener('click', () => {
+    before = Object.fromEntries(fields.map(el => [el.dataset.f, el.textContent]));
+    setEditing(true);
+    $status.textContent = 'Editing: click any outlined text to change it, then press Save.';
+    fields[0]?.focus();
+  });
+  $cancel.addEventListener('click', () => {
+    fields.forEach(el => { el.textContent = before[el.dataset.f]; });
+    setEditing(false);
+    $status.textContent = 'Changes discarded.';
+  });
+  $save.addEventListener('click', async () => {
+    const next = { ...saved };
+    fields.forEach(el => { next[el.dataset.f] = el.textContent.trim(); });
+    $save.disabled = true; $status.textContent = 'Saving…';
+    try {
+      await api(`/seasons/${season.id}/handout`, { method: 'PUT', body: next });
+      Object.assign(saved, next);
+      season.handout = JSON.stringify(saved);
+      setEditing(false);
+      $status.textContent = `✓ Saved at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    } catch (e) { $status.textContent = 'Not saved: ' + e.message + '. Try Save again.'; }
+    $save.disabled = false;
+  });
 }
 const pawSvg = cls => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="14" cy="26" rx="6" ry="8"/><ellipse cx="26" cy="15" rx="6" ry="8"/><ellipse cx="38" cy="15" rx="6" ry="8"/><ellipse cx="50" cy="26" rx="6" ry="8"/></svg>`;
 
@@ -837,7 +865,7 @@ function viewCards(onlyId) {
   };
   $app.innerHTML = `
   <div class="page-head no-print">
-    <div><h1>Player cards</h1><p class="muted">A “My season” page for ${isParent() ? 'your player' : 'each player'}, ready to print.${isAdmin() ? ' Click a coach’s note to write something just for that player; changes are saved for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
+    <div><h1>Player cards</h1><p class="muted">A “My season” page for ${isParent() ? 'your player' : 'each player'}, ready to print.${isAdmin() ? ' Press Edit wording to write a note just for each player; saved changes show for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
     <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<button class="primary" onclick="print()">Print cards</button></div>
   </div>
   ${players.map(card).join('') || '<p class="muted">No players yet.</p>'}`;
@@ -879,7 +907,7 @@ function viewHandout() {
   const roster = [...state.data.players].sort((x, y) => (parseInt(x.number) || 0) - (parseInt(y.number) || 0));
   $app.innerHTML = `
   <div class="page-head no-print">
-    <div><h1>Team handout</h1><p class="muted">One page to print for the kids and their families.${isAdmin() ? ' Click anything underlined to change it; changes are saved for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
+    <div><h1>Team handout</h1><p class="muted">One page to print for the kids and their families.${isAdmin() ? ' Press Edit wording to change the text; saved changes show for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
     <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><a class="button" href="#/cards">Player cards</a><button class="primary" onclick="print()">Print handout</button></div>
   </div>
   <section class="report-page handout">
@@ -891,7 +919,7 @@ function viewHandout() {
     <div class="ho-record">
       <div class="ho-big ho-win"><strong>${ed('w', saved.w ?? rec.W)}</strong><span>Wins</span></div>
       <div class="ho-big ho-loss"><strong>${ed('l', saved.l ?? rec.L)}</strong><span>Losses</span></div>
-      <div class="ho-games"><strong>${ed('g', saved.g ?? games.length)}</strong><span>games played</span></div>
+      <div class="ho-games"><strong>${ed('g', saved.g ?? games.length)}</strong><span>${ed('gl', saved.gl ?? 'regular games played')}</span></div>
     </div>
     <h2 class="ho-h">What we did together</h2>
     <div class="ho-cheers">${cheers.map(([v, label]) => `<div class="ho-cheer"><strong>${v}</strong><span>${label}</span></div>`).join('')}</div>
@@ -900,7 +928,7 @@ function viewHandout() {
     <ul class="ho-roster">${roster.map(p => `<li><span class="ho-num">${esc(p.number || '')}</span>${esc(p.name)}</li>`).join('')}</ul>
     <div class="ho-note">
       ${paw('ho-paw')}
-      <p>${ed('note', saved.note ?? 'Great season, Pups! Every basket, rebound and steal was a team effort. We are so proud of you!')}</p>
+      <p>${ed('note', (!saved.note || saved.note === OLD_NOTE) ? NOTE : saved.note)}</p>
       <p class="ho-sign">– ${ed('coach', saved.coach ?? 'Coach')}</p>
     </div>
   </section>`;

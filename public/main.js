@@ -724,6 +724,54 @@ function viewParentHome() {
   bindSeasonPicker();
 }
 
+// One-page team handout for families: the season's record and team totals, no individual stats.
+// Title and record can be typed over on the page (kept on this device) before printing.
+function viewHandout() {
+  if (!state.data) return noSeason();
+  const { season } = state.data;
+  const games = playedGames();
+  const rec = games.reduce((r, g) => { const x = result(g); if (x) r[x]++; return r; }, { W: 0, L: 0, T: 0 });
+  const t = totals(state.data.stats);
+  const key = 'handout:' + season.id;
+  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  const title = saved.title ?? `${season.name} ${season.team}`.trim();
+  const ed = (f, v) => `<span class="handout-edit" contenteditable="plaintext-only" spellcheck="false" data-f="${f}">${esc(String(v))}</span>`;
+  const tile = (label, v, sub) => `<div class="tile"><span class="tile-label">${label}</span><strong>${v}</strong>${sub ? `<span class="muted">${sub}</span>` : ''}</div>`;
+  const perGame = n => `${avg(n, games.length)} per game`;
+  const items = [
+    ['Points', t.pts, perGame(t.pts), true],
+    ['Rebounds', t.reb, perGame(t.reb), tracked('reb')],
+    ['Assists', t.ast, perGame(t.ast), tracked('ast')],
+    ['Steals', t.stl, perGame(t.stl), tracked('stl')],
+    ['Blocks', t.blk, perGame(t.blk), tracked('blk')],
+    ['Baskets made', t.fgm, `${t.fga} shots · ${pct(t.fgm, t.fga)}`, tracked('fg2m') || tracked('fg2a') || tracked('fg3m')],
+    ['3-pointers', t.fg3m, `${t.fg3a} tried`, tracked('fg3m') || tracked('fg3a')],
+    ['Turnovers', t.tov, perGame(t.tov), tracked('tov')],
+  ].filter(x => x[3]);
+  $app.innerHTML = `
+  <div class="page-head no-print">
+    <div><h1>Team handout</h1><p class="muted">The season as a team, one page to print for the kids. Click the title or record to change them.</p></div>
+    <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><button class="primary" onclick="print()">Print handout</button></div>
+  </div>
+  <section class="report-page handout">
+    <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${ed('title', title)}</h1><p>Season totals as a team</p></div></div>
+    <div class="handout-record">
+      <div><span class="tile-label">Regular season wins</span><strong>${ed('w', saved.w ?? rec.W)}</strong></div>
+      <div><span class="tile-label">Losses</span><strong>${ed('l', saved.l ?? rec.L)}</strong></div>
+      <div><span class="tile-label">Games played</span><strong>${games.length}</strong></div>
+    </div>
+    <h2>Team totals</h2>
+    <div class="tiles handout-tiles">${items.map(([l, v, sub]) => tile(l, v, sub)).join('')}</div>
+    <p class="handout-foot">Great season, Pups! Every basket, rebound and steal here was a team effort.</p>
+  </section>`;
+  $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {
+    const cur = JSON.parse(localStorage.getItem(key) || '{}');
+    cur[el.dataset.f] = el.textContent.trim();
+    localStorage.setItem(key, JSON.stringify(cur));
+  }));
+  bindSeasonPicker();
+}
+
 function viewReport() {
   if (!state.data) return noSeason();
   const { season, players } = state.data;
@@ -734,7 +782,7 @@ function viewReport() {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><h1>Year-end report</h1><p class="muted">${isParent() ? 'Your player\'s season, ready to print.' : 'A team summary page, then one page per player.'} Use “Print” and choose “Save as PDF” to keep a copy.</p></div>
-    <div class="actions">${seasonPicker()}<button class="primary" onclick="print()">Print report</button></div>
+    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<button class="primary" onclick="print()">Print report</button></div>
   </div>
   ${isParent() ? '' : `<section class="report-page">
     <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${esc(season.team || 'Our team')}</h1><p>${esc(season.name)}${/season$/i.test(season.name.trim()) ? '' : ' season'} report</p></div></div>
@@ -1090,6 +1138,7 @@ function route() {
   if (page === 'live') return viewLive(id);
   if (page === 'practice') return viewPractice(id);
   if (page === 'report') return viewReport();
+  if (page === 'handout') return viewHandout();
   if (page === 'settings') return viewSettings();
   if (isParent()) return viewParentHome();
   return viewSeason();

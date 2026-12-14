@@ -157,6 +157,12 @@ tr.dnp td { color: var(--muted); }
 .report-title h1 { margin: 0; }
 .report-title p { margin: 0; color: var(--muted); }
 
+.handout-record { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-bottom: var(--space-5); }
+.handout-record > div { border: 2px solid var(--accent); border-radius: var(--radius); padding: var(--space-4); text-align: center; }
+.handout-record strong { display: block; font-size: var(--text-2xl); }
+.handout-edit { border-bottom: 1px dashed var(--line-strong); outline-offset: 2px; }
+.handout-foot { margin-top: var(--space-6); text-align: center; color: var(--muted); }
+
 /* print */
 @media print {
   @page { margin: 0.5in; }
@@ -165,6 +171,7 @@ tr.dnp td { color: var(--muted); }
   main { padding: 0; max-width: none; }
   .report-page { border: 0; padding: 0; margin: 0; break-after: page; }
   .report-page:last-child { break-after: auto; }
+  .handout-edit { border: 0; }
   .table-wrap, .tile, .chart, .card { border-color: var(--line-strong); break-inside: avoid; }
   tr { break-inside: avoid; }
   .two-col { grid-template-columns: 3fr 2fr; }

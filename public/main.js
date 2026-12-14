@@ -725,17 +725,23 @@ function viewParentHome() {
 }
 
 // One-page team handout for families: the season's record and team totals, no individual stats.
-// Title, record, note and coach's name can be typed over on the page (kept on this device) before printing.
+// Coaches can type over the title, record, note and coach's name; it's saved with the season.
 function viewHandout() {
   if (!state.data) return noSeason();
   const { season } = state.data;
   const games = playedGames();
   const rec = games.reduce((r, g) => { const x = result(g); if (x) r[x]++; return r; }, { W: 0, L: 0, T: 0 });
   const t = totals(state.data.stats);
-  const key = 'handout:' + season.id;
-  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  // Saved with the season, so every coach login sees the same wording. Older copies typed before this lived only in
+  // the browser: carry those over once.
+  const saved = (() => { try { return JSON.parse(season.handout || '{}'); } catch { return {}; } })();
+  const oldKey = 'handout:' + season.id, local = JSON.parse(localStorage.getItem(oldKey) || 'null');
+  if (local && isAdmin() && !Object.keys(saved).length) {
+    Object.assign(saved, local);
+    api(`/seasons/${season.id}/handout`, { method: 'PUT', body: saved }).then(() => { season.handout = JSON.stringify(saved); localStorage.removeItem(oldKey); }).catch(() => {});
+  }
   const title = saved.title ?? `${season.name} ${season.team}`.trim();
-  const ed = (f, v) => `<span class="handout-edit" contenteditable="plaintext-only" spellcheck="false" data-f="${f}">${esc(String(v))}</span>`;
+  const ed = (f, v) => isAdmin() ? `<span class="handout-edit" contenteditable="plaintext-only" spellcheck="${f === 'note'}" data-f="${f}">${esc(String(v))}</span>` : esc(String(v));
   const paw = cls => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="14" cy="26" rx="6" ry="8"/><ellipse cx="26" cy="15" rx="6" ry="8"/><ellipse cx="38" cy="15" rx="6" ry="8"/><ellipse cx="50" cy="26" rx="6" ry="8"/></svg>`;
   // Big totals written as cheers. No averages or percentages: this page is for kids.
   const cheers = [
@@ -760,7 +766,7 @@ function viewHandout() {
   const roster = [...state.data.players].sort((x, y) => (parseInt(x.number) || 0) - (parseInt(y.number) || 0));
   $app.innerHTML = `
   <div class="page-head no-print">
-    <div><h1>Team handout</h1><p class="muted">One page to print for the kids and their families. Click anything underlined to change it.</p></div>
+    <div><h1>Team handout</h1><p class="muted">One page to print for the kids and their families.${isAdmin() ? ' Click anything underlined to change it; changes are saved for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
     <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><button class="primary" onclick="print()">Print handout</button></div>
   </div>
   <section class="report-page handout">
@@ -785,10 +791,20 @@ function viewHandout() {
       <p class="ho-sign">– ${ed('coach', saved.coach ?? 'Coach')}</p>
     </div>
   </section>`;
+  // Save a moment after typing stops.
+  let timer;
+  const $status = $app.querySelector('.ho-status');
   $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {
-    const cur = JSON.parse(localStorage.getItem(key) || '{}');
-    cur[el.dataset.f] = el.textContent.trim();
-    localStorage.setItem(key, JSON.stringify(cur));
+    saved[el.dataset.f] = el.textContent.trim();
+    $status.textContent = 'Saving…';
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      try {
+        await api(`/seasons/${season.id}/handout`, { method: 'PUT', body: saved });
+        season.handout = JSON.stringify(saved);
+        $status.textContent = 'Saved';
+      } catch (e) { $status.textContent = 'Not saved: ' + e.message; }
+    }, 600);
   }));
   bindSeasonPicker();
 }

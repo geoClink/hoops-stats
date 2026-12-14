@@ -93,6 +93,7 @@
       if (b.copyPlayersFrom) for (const p of db.players.filter(p => p.season_id === Number(b.copyPlayersFrom))) db.players.push({ ...p, id: id(), season_id: s.id });
       return { id: s.id };
     }
+    if ((m = /^\/seasons\/(\d+)\/handout$/.exec(path)) && method === 'PUT') { byId(db.seasons, +m[1]).handout = JSON.stringify(b); return { ok: true }; }
     if ((m = /^\/seasons\/(\d+)$/.exec(path))) {
       const sid = Number(m[1]);
       if (method === 'GET') {

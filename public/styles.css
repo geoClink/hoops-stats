@@ -157,7 +157,10 @@ tr.dnp td { color: var(--muted); }
 .report-title h1 { margin: 0; }
 .report-title p { margin: 0; color: var(--muted); }
 
-.handout { padding: 0; overflow: hidden; }
+/* Handout and player cards wear the team's colors (Benzie Central Huskies: red and white), not the app's. */
+.handout { padding: 0; overflow: hidden; --brand: #a3111c; --accent: #d7263d; --accent-strong: #b3121f; --on-brand-muted: #ffd9dc; }
+.ho-banner .ho-paw { fill: #fff; }
+.handout .ho-loss { background: #3b404b; }
 .handout-edit { border-bottom: 1px dashed currentColor; outline-offset: 2px; }
 .ho-banner { position: relative; background: var(--brand); color: var(--on-brand); padding: var(--space-6) var(--space-7); border-bottom: 6px solid var(--accent); }
 .ho-banner h1 { font-size: var(--text-2xl); line-height: 1.15; margin: 0; max-width: 80%; }
@@ -192,7 +195,7 @@ tr.dnp td { color: var(--muted); }
 .ho-note p { margin: 0; font-size: var(--text-lg); }
 .ho-sign { margin-top: var(--space-3) !important; font-weight: 700; text-align: right; }
 .card-name { display: flex; align-items: center; gap: var(--space-4); font-size: 2.6rem !important; }
-.card-num { width: 1.6em; height: 1.6em; font-size: 1.6rem; background: var(--accent-strong); }
+.card-num { width: 1.6em; height: 1.6em; font-size: 1.6rem; background: #fff; color: var(--brand); }
 .card-badges { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); padding: 0 var(--space-6); }
 .card-page .ho-note { margin-top: var(--space-7); }
 @media (max-width: 640px) {

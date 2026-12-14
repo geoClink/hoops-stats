@@ -191,7 +191,12 @@ tr.dnp td { color: var(--muted); }
 .ho-note .ho-paw { position: absolute; left: var(--space-5); top: var(--space-5); width: 44px; height: 44px; }
 .ho-note p { margin: 0; font-size: var(--text-lg); }
 .ho-sign { margin-top: var(--space-3) !important; font-weight: 700; text-align: right; }
+.card-name { display: flex; align-items: center; gap: var(--space-4); font-size: 2.6rem !important; }
+.card-num { width: 1.6em; height: 1.6em; font-size: 1.6rem; background: var(--accent-strong); }
+.card-badges { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); padding: 0 var(--space-6); }
+.card-page .ho-note { margin-top: var(--space-7); }
 @media (max-width: 640px) {
+  .card-badges { grid-template-columns: 1fr; }
   .ho-cheers > * { flex-basis: calc((100% - var(--space-4)) / 2); }
   .ho-highlights { flex-direction: column; align-items: stretch; }
   .ho-roster { grid-template-columns: repeat(2, 1fr); }

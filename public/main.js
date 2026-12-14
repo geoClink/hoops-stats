@@ -724,6 +724,84 @@ function viewParentHome() {
   bindSeasonPicker();
 }
 
+// The handout and player cards share one set of wording, saved with the season so every coach login sees the same.
+// Older copies typed before that lived only in the browser: carry those over once.
+function handoutSaved(season) {
+  let saved; try { saved = JSON.parse(season.handout || '{}'); } catch { saved = {}; }
+  const oldKey = 'handout:' + season.id, local = JSON.parse(localStorage.getItem(oldKey) || 'null');
+  if (local && isAdmin() && !Object.keys(saved).length) {
+    Object.assign(saved, local);
+    api(`/seasons/${season.id}/handout`, { method: 'PUT', body: saved }).then(() => { season.handout = JSON.stringify(saved); localStorage.removeItem(oldKey); }).catch(() => {});
+  }
+  return saved;
+}
+// Text a coach can click to change; plain text for everyone else.
+const ed = (f, v) => isAdmin() ? `<span class="handout-edit" contenteditable="plaintext-only" spellcheck="${f === 'note' || /^p\d+$/.test(f)}" data-f="${f}">${esc(String(v))}</span>` : esc(String(v));
+// Save a moment after typing stops.
+function bindHandoutEdits(season, saved) {
+  let timer;
+  const $status = $app.querySelector('.ho-status');
+  $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {
+    saved[el.dataset.f] = el.textContent.trim();
+    $status.textContent = 'Saving…';
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      try {
+        await api(`/seasons/${season.id}/handout`, { method: 'PUT', body: saved });
+        season.handout = JSON.stringify(saved);
+        $status.textContent = 'Saved';
+      } catch (e) { $status.textContent = 'Not saved: ' + e.message; }
+    }, 600);
+  }));
+}
+const pawSvg = cls => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="14" cy="26" rx="6" ry="8"/><ellipse cx="26" cy="15" rx="6" ry="8"/><ellipse cx="38" cy="15" rx="6" ry="8"/><ellipse cx="50" cy="26" rx="6" ry="8"/></svg>`;
+
+// One printable "My season" card per player, in the handout's style: her own totals as cheers, her badges and a
+// line from the coach. Only numbers above zero are shown, and players are never compared.
+function viewCards() {
+  if (!state.data) return noSeason();
+  const { season, players } = state.data;
+  const saved = handoutSaved(season);
+  const title = saved.title ?? `${season.name} ${season.team}`.trim();
+  const coach = saved.coach ?? 'Coach';
+  const wins = saved.w ?? playedGames().filter(g => result(g) === 'W').length;
+  const card = p => {
+    const t = totals(playerLines(p.id)), a = attendance(p.id);
+    const gp = a.gHere || t.gp;
+    // [number, word for one, word for more]. Every card also gets the team's wins, so no card is nearly empty.
+    const cheers = [
+      [gp, 'game played', 'games played'], [Number(wins) || 0, 'win with my team', 'wins with my team'],
+      [t.pts, 'point scored', 'points scored'], [t.fgm, 'basket made', 'baskets made'], [t.reb, 'rebound grabbed', 'rebounds grabbed'],
+      [t.stl, 'steal', 'steals'], [t.ast, 'assist', 'assists'], [t.blk, 'shot blocked', 'shots blocked'], [t.fg3m, '3-pointer', '3-pointers'],
+      [a.pHere, 'practice', 'practices'],
+    ].filter(([v]) => v > 0).map(([v, one, more]) => [v, v === 1 ? one : more]);
+    const b = badges(p.id).reverse().slice(0, 6);
+    return `<section class="report-page handout card-page">
+      <header class="ho-banner">
+        ${pawSvg('ho-paw ho-paw-big')}
+        <p class="ho-kicker">My season · ${esc(title)}</p>
+        <h1 class="card-name">${p.number !== '' ? `<span class="ho-num card-num">${esc(p.number)}</span>` : ''}${esc(p.name)}</h1>
+      </header>
+      <h2 class="ho-h">What I did this season</h2>
+      <div class="ho-cheers">${cheers.map(([v, label]) => `<div class="ho-cheer"><strong>${v}</strong><span>${label}</span></div>`).join('')}</div>
+      ${b.length ? `<h2 class="ho-h">My badges</h2><div class="card-badges">${b.map(x => `<div class="badge badge-${x.kind}"><span class="medal" aria-hidden="true"></span><div><b>${esc(x.title)}</b><small>${esc(x.when)}</small></div></div>`).join('')}</div>` : ''}
+      <div class="ho-note">
+        ${pawSvg('ho-paw')}
+        <p>${ed('p' + p.id, saved['p' + p.id] ?? `So proud of you, ${p.name}! Thank you for working hard and being a great teammate.`)}</p>
+        <p class="ho-sign">– ${esc(coach)}</p>
+      </div>
+    </section>`;
+  };
+  $app.innerHTML = `
+  <div class="page-head no-print">
+    <div><h1>Player cards</h1><p class="muted">A “My season” page for ${isParent() ? 'your player' : 'each player'}, ready to print.${isAdmin() ? ' Click a coach’s note to write something just for that player; changes are saved for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
+    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<button class="primary" onclick="print()">Print cards</button></div>
+  </div>
+  ${players.map(card).join('') || '<p class="muted">No players yet.</p>'}`;
+  bindHandoutEdits(season, saved);
+  bindSeasonPicker();
+}
+
 // One-page team handout for families: the season's record and team totals, no individual stats.
 // Coaches can type over the title, record, note and coach's name; it's saved with the season.
 function viewHandout() {
@@ -732,17 +810,9 @@ function viewHandout() {
   const games = playedGames();
   const rec = games.reduce((r, g) => { const x = result(g); if (x) r[x]++; return r; }, { W: 0, L: 0, T: 0 });
   const t = totals(state.data.stats);
-  // Saved with the season, so every coach login sees the same wording. Older copies typed before this lived only in
-  // the browser: carry those over once.
-  const saved = (() => { try { return JSON.parse(season.handout || '{}'); } catch { return {}; } })();
-  const oldKey = 'handout:' + season.id, local = JSON.parse(localStorage.getItem(oldKey) || 'null');
-  if (local && isAdmin() && !Object.keys(saved).length) {
-    Object.assign(saved, local);
-    api(`/seasons/${season.id}/handout`, { method: 'PUT', body: saved }).then(() => { season.handout = JSON.stringify(saved); localStorage.removeItem(oldKey); }).catch(() => {});
-  }
+  const saved = handoutSaved(season);
   const title = saved.title ?? `${season.name} ${season.team}`.trim();
-  const ed = (f, v) => isAdmin() ? `<span class="handout-edit" contenteditable="plaintext-only" spellcheck="${f === 'note'}" data-f="${f}">${esc(String(v))}</span>` : esc(String(v));
-  const paw = cls => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="14" cy="26" rx="6" ry="8"/><ellipse cx="26" cy="15" rx="6" ry="8"/><ellipse cx="38" cy="15" rx="6" ry="8"/><ellipse cx="50" cy="26" rx="6" ry="8"/></svg>`;
+  const paw = pawSvg;
   // Big totals written as cheers. No averages or percentages: this page is for kids.
   const cheers = [
     [t.pts, 'points scored', true],
@@ -767,7 +837,7 @@ function viewHandout() {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><h1>Team handout</h1><p class="muted">One page to print for the kids and their families.${isAdmin() ? ' Click anything underlined to change it; changes are saved for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
-    <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><button class="primary" onclick="print()">Print handout</button></div>
+    <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><a class="button" href="#/cards">Player cards</a><button class="primary" onclick="print()">Print handout</button></div>
   </div>
   <section class="report-page handout">
     <header class="ho-banner">
@@ -791,21 +861,7 @@ function viewHandout() {
       <p class="ho-sign">– ${ed('coach', saved.coach ?? 'Coach')}</p>
     </div>
   </section>`;
-  // Save a moment after typing stops.
-  let timer;
-  const $status = $app.querySelector('.ho-status');
-  $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {
-    saved[el.dataset.f] = el.textContent.trim();
-    $status.textContent = 'Saving…';
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      try {
-        await api(`/seasons/${season.id}/handout`, { method: 'PUT', body: saved });
-        season.handout = JSON.stringify(saved);
-        $status.textContent = 'Saved';
-      } catch (e) { $status.textContent = 'Not saved: ' + e.message; }
-    }, 600);
-  }));
+  bindHandoutEdits(season, saved);
   bindSeasonPicker();
 }
 
@@ -819,7 +875,7 @@ function viewReport() {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><h1>Year-end report</h1><p class="muted">${isParent() ? 'Your player\'s season, ready to print.' : 'A team summary page, then one page per player.'} Use “Print” and choose “Save as PDF” to keep a copy.</p></div>
-    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<button class="primary" onclick="print()">Print report</button></div>
+    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<a class="button" href="#/cards">${isParent() ? 'My season card' : 'Player cards'}</a><button class="primary" onclick="print()">Print report</button></div>
   </div>
   ${isParent() ? '' : `<section class="report-page">
     <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${esc(season.team || 'Our team')}</h1><p>${esc(season.name)}${/season$/i.test(season.name.trim()) ? '' : ' season'} report</p></div></div>
@@ -1176,6 +1232,7 @@ function route() {
   if (page === 'practice') return viewPractice(id);
   if (page === 'report') return viewReport();
   if (page === 'handout') return viewHandout();
+  if (page === 'cards') return viewCards();
   if (page === 'settings') return viewSettings();
   if (isParent()) return viewParentHome();
   return viewSeason();

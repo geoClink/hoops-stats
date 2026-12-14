@@ -123,9 +123,9 @@ test('sheet photos: coaches add them, view-only can look, parents never get them
 });
 
 test('the team handout note is saved with the season, and only coaches can change it', async () => {
-  ok(await call('PUT', `/seasons/${seasonId}/handout`, { note: 'Proud of you!', coach: 'Coach Kim', extra: 'dropped' }, admin));
+  ok(await call('PUT', `/seasons/${seasonId}/handout`, { note: 'Proud of you!', coach: 'Coach Kim', p7: 'Great hustle!', extra: 'dropped' }, admin));
   const h = JSON.parse(ok(await call('GET', `/seasons/${seasonId}`, undefined, admin)).season.handout);
-  assert.deepEqual(h, { note: 'Proud of you!', coach: 'Coach Kim' });
+  assert.deepEqual(h, { note: 'Proud of you!', coach: 'Coach Kim', p7: 'Great hustle!' });
   const viewer = (await call('POST', '/login', { username: 'helper', password: 'longpassword' })).cookie;
   assert.equal((await call('PUT', `/seasons/${seasonId}/handout`, { note: 'x' }, viewer)).status, 403);
 });

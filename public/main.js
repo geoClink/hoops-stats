@@ -750,7 +750,7 @@ function viewHandout() {
   ].filter(x => x[3]);
   $app.innerHTML = `
   <div class="page-head no-print">
-    <div><h1>Team handout</h1><p class="muted">The season as a team, one page to print for the kids. Click the title or record to change them.</p></div>
+    <div><h1>Team handout</h1><p class="muted">The season as a team, one page to print for the kids. Click the title, record or games played to change them.</p></div>
     <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><button class="primary" onclick="print()">Print handout</button></div>
   </div>
   <section class="report-page handout">
@@ -758,7 +758,7 @@ function viewHandout() {
     <div class="handout-record">
       <div><span class="tile-label">Regular season wins</span><strong>${ed('w', saved.w ?? rec.W)}</strong></div>
       <div><span class="tile-label">Losses</span><strong>${ed('l', saved.l ?? rec.L)}</strong></div>
-      <div><span class="tile-label">Games played</span><strong>${games.length}</strong></div>
+      <div><span class="tile-label">Games played</span><strong>${ed('g', saved.g ?? games.length)}</strong></div>
     </div>
     <h2>Team totals</h2>
     <div class="tiles handout-tiles">${items.map(([l, v, sub]) => tile(l, v, sub)).join('')}</div>

@@ -747,6 +747,16 @@ function viewHandout() {
     [t.blk, 'shots blocked', tracked('blk')],
     [t.fg3m, '3-pointers', tracked('fg3m')],
   ].filter(x => x[2]);
+  // Two kid-friendly highlights from the final scores (only games with both scores entered).
+  const scored = games.filter(g => g.team_score != null && g.opp_score != null);
+  const best = scored.filter(g => g.team_score > g.opp_score).sort((x, y) => (y.team_score - y.opp_score) - (x.team_score - x.opp_score))[0];
+  // Points per game from the box scores, so games without a final score still count.
+  const gamePts = g => g.team_score ?? state.data.stats.filter(l => l.game_id === g.id).reduce((n, l) => n + pts(l), 0);
+  const most = games.map(g => ({ g, n: gamePts(g) })).sort((x, y) => y.n - x.n)[0];
+  const highlights = [
+    best && ['Biggest win', `${best.team_score}–${best.opp_score}`, `vs ${best.opponent}`],
+    most && most.n > 0 && most.g !== best && ['Most points in one game', most.n, `vs ${most.g.opponent}`],
+  ].filter(Boolean);
   const roster = [...state.data.players].sort((x, y) => (parseInt(x.number) || 0) - (parseInt(y.number) || 0));
   $app.innerHTML = `
   <div class="page-head no-print">
@@ -766,12 +776,13 @@ function viewHandout() {
     </div>
     <h2 class="ho-h">What we did together</h2>
     <div class="ho-cheers">${cheers.map(([v, label]) => `<div class="ho-cheer"><strong>${v}</strong><span>${label}</span></div>`).join('')}</div>
+    ${highlights.length ? `<div class="ho-highlights">${highlights.map(([l, v, sub]) => `<div><span>${l}</span><strong>${v}</strong><small>${esc(sub)}</small></div>`).join('')}</div>` : ''}
     <h2 class="ho-h">Our team</h2>
     <ul class="ho-roster">${roster.map(p => `<li><span class="ho-num">${esc(p.number || '')}</span>${esc(p.name)}</li>`).join('')}</ul>
     <div class="ho-note">
       ${paw('ho-paw')}
       <p>${ed('note', saved.note ?? 'Great season, Pups! Every basket, rebound and steal was a team effort. We are so proud of you!')}</p>
-      <p class="ho-sign">${ed('coach', saved.coach ?? 'Coach')}</p>
+      <p class="ho-sign">– ${ed('coach', saved.coach ?? 'Coach')}</p>
     </div>
   </section>`;
   $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {

@@ -422,7 +422,7 @@ function viewGame(id) {
   <div class="page-head">
     <div><a href="#/" class="back">← Season</a><h1>${id === 'new' ? 'Enter a game' : noStatsYet ? `Enter stats: vs ${esc(g.opponent || 'Opponent')}` : 'Edit game'}</h1>
     <p class="muted">Copy the numbers from the paper stat sheet. “Here” is attendance; uncheck “Played” for anyone who came but sat out.</p></div>
-    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a>` : ''}${players.length ? `<label class="button" id="scanBtn"><span>Fill in from sheet photo</span><input type="file" id="scanFile" accept="image/*" class="file-hidden"></label>` : ''}${id !== 'new' ? `<a class="button" href="#/box/${g.id}">Print box score</a>` : ''}</div>
+    <div class="actions">${id !== 'new' ? `<a class="button primary" href="#/live/${g.id}">Live entry (phone)</a>` : ''}${players.length ? `<label class="button" id="scanBtn"><span>Fill in from sheet photo</span><input type="file" id="scanFile" accept="image/*" class="file-hidden"></label>` : ''}${id !== 'new' ? `<a class="button" href="#/box/${g.id}">Print box score</a><a class="button" href="#/sheet/${g.id}">Print blank sheet</a>` : ''}</div>
   </div>
   <form id="game">
     <div class="game-info">
@@ -721,6 +721,37 @@ function viewParentHome() {
       return row(g, r ? `<b class="res res-${r}">${r}</b> ${g.team_score}–${g.opp_score}` : '');
     }).join('') || '<p class="muted">No games yet.</p>'}</div></div>
   </div>`;
+  bindSeasonPicker();
+}
+
+// A blank paper stat sheet in our team's own layout, roster filled in, so the scorer's columns always match what the
+// photo reader expects. Opened from a game, it also fills in the date and opponent.
+function viewBlankSheet(gameId) {
+  if (!state.data) return noSeason();
+  const { season, players } = state.data;
+  const g = state.data.games.find(x => x.id === Number(gameId));
+  const cols = [['Score point', '2-pt basket made'], ['Attempt shot', 'missed shot'], ['Free throw made', ''], ['Free throw missed', ''],
+    ['Assists', ''], ['Steals', ''], ['Rebounds', ''], ['Blocks', '']];
+  const blankRows = Math.max(0, 14 - players.length);
+  $app.innerHTML = `
+  <div class="page-head no-print">
+    <div><h1>Blank stat sheet</h1><p class="muted">Print one for each game. Mark a tally in the box each time it happens. The columns match what “Fill in from sheet photo” reads.</p></div>
+    <div class="actions">${g ? `<a class="button" href="#/game/${g.id}">Back to game</a>` : seasonPicker()}<button class="primary" onclick="print()">Print sheet</button></div>
+  </div>
+  <section class="report-page blank-sheet">
+    <div class="bs-head">
+      <div><b>Game #</b> <span class="bs-line short"></span></div>
+      <div><b>Date</b> <span class="bs-line">${g ? esc(fmtDate(g.date)) : ''}</span></div>
+      <div><b>Game against</b> <span class="bs-line long">${g ? esc(g.opponent) : ''}</span></div>
+    </div>
+    <table class="bs-table">
+      <thead><tr><th class="bs-name">Player</th>${cols.map(([c, sub]) => `<th><span>${c}</span>${sub ? `<small>${sub}</small>` : ''}</th>`).join('')}</tr></thead>
+      <tbody>${players.map((p, i) => `<tr><td class="bs-name">${i + 1}. ${esc(p.name)} <b>#${esc(p.number || '')}</b></td>${cols.map(() => '<td></td>').join('')}</tr>`).join('')}
+      ${Array.from({ length: blankRows }, () => `<tr><td class="bs-name"></td>${cols.map(() => '<td></td>').join('')}</tr>`).join('')}</tbody>
+    </table>
+    <div class="bs-score"><b>Score:</b> ${esc(season.team || 'Us')} <span class="bs-line"></span> vs. <span class="bs-line long">${g ? esc(g.opponent) : ''}</span> <span class="bs-line"></span></div>
+    <p class="bs-tip">Tip: a free throw goes in the free-throw columns, not “Score point”. Write a small total beside the marks when you can.</p>
+  </section>`;
   bindSeasonPicker();
 }
 
@@ -1233,6 +1264,7 @@ function route() {
   if (page === 'report') return viewReport();
   if (page === 'handout') return viewHandout();
   if (page === 'cards') return viewCards();
+  if (page === 'sheet') return viewBlankSheet(id);
   if (page === 'settings') return viewSettings();
   if (isParent()) return viewParentHome();
   return viewSeason();

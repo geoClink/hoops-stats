@@ -208,6 +208,18 @@ tr.dnp td { color: var(--muted); }
   .ho-banner h1 { max-width: none; }
 }
 
+/* blank paper stat sheet */
+.bs-head { display: flex; gap: var(--space-6); flex-wrap: wrap; margin-bottom: var(--space-5); font-size: var(--text-lg); }
+.bs-line { display: inline-block; min-width: 7em; border-bottom: 1.5px solid var(--ink); padding: 0 var(--space-2); }
+.bs-line.short { min-width: 3em; } .bs-line.long { min-width: 12em; }
+.bs-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.bs-table th, .bs-table td { border: 1.5px solid var(--ink); padding: var(--space-2); }
+.bs-table th { font-size: var(--text-sm); vertical-align: bottom; height: 4.5em; }
+.bs-table th small { display: block; font-weight: 400; color: var(--muted); }
+.bs-table td { height: 4.4em; }
+.bs-table .bs-name { width: 24%; text-align: left; }
+.bs-score { margin-top: var(--space-6); font-size: var(--text-lg); }
+.bs-tip { color: var(--muted); font-size: var(--text-sm); }
 /* print */
 @media print {
   @page { margin: 0.5in; }

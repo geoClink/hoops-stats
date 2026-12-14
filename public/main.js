@@ -762,6 +762,8 @@ function viewHandout() {
     </div>
     <h2>Team totals</h2>
     <div class="tiles handout-tiles">${items.map(([l, v, sub]) => tile(l, v, sub)).join('')}</div>
+    <h2>The team</h2>
+    <p class="handout-roster">${[...state.data.players].sort((x, y) => (parseInt(x.number) || 0) - (parseInt(y.number) || 0)).map(p => `<span>${esc(playerLabel(p))}</span>`).join('')}</p>
     <p class="handout-foot">Great season, Pups! Every basket, rebound and steal here was a team effort.</p>
   </section>`;
   $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {

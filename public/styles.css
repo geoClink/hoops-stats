@@ -161,6 +161,7 @@ tr.dnp td { color: var(--muted); }
 .handout-record > div { border: 2px solid var(--accent); border-radius: var(--radius); padding: var(--space-4); text-align: center; }
 .handout-record strong { display: block; font-size: var(--text-2xl); }
 .handout-edit { border-bottom: 1px dashed var(--line-strong); outline-offset: 2px; }
+.handout-roster { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-lg); }
 .handout-foot { margin-top: var(--space-6); text-align: center; color: var(--muted); }
 
 /* print */

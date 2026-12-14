@@ -266,7 +266,7 @@ function lineChart(values, labels, { height = 180, title = '' } = {}) {
   const dots = values.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" class="dot"><title>${esc(labels[i])}: ${v}</title></circle>
     ${i % every === 0 ? `<text x="${x(i)}" y="${h - 10}" class="axis" text-anchor="middle">${esc(labels[i])}</text>` : ''}`).join('');
   return `<figure class="chart">${title ? `<figcaption>${esc(title)} ${trend ? '<span class="legend"><i class="lg-line"></i>each game <i class="lg-trend"></i>trend</span>' : ''}</figcaption>` : ''}
-    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}: ${values.map((v, i) => `${esc(labels[i])} ${v}`).join(', ')}">${grid}${trend}<path d="${pathD}" class="line"/>${dots}</svg></figure>`;
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}: ${values.map((v, i) => `${esc(labels[i])} ${v}`).join(', ')}">${grid}${trend}<path d="${pathD}" class="line" pathLength="1"/>${dots}</svg></figure>`;
 }
 
 // ---------- views ----------
@@ -306,7 +306,7 @@ function bindSeasonPicker() {
 }
 
 function noSeason() {
-  $app.innerHTML = `<section class="empty"><h1>Welcome!</h1>
+  $app.innerHTML = `<section class="empty"><h1>No season yet</h1>
     ${isAdmin() ? `<p>Start by creating a season and adding the players.</p><a class="button primary" href="#/settings">Set up a season</a>`
       : '<p>No season has been set up yet.</p>'}</section>`;
 }
@@ -611,11 +611,13 @@ function viewBoxScore(g, season, players, lineFor) {
   const played = players.filter(p => lineFor(p.id));
   const t = totals(played.map(p => lineFor(p.id)));
   $app.innerHTML = `
-  <div class="page-head">
-    <div><a href="#/" class="back no-print">← Season</a><h1>vs ${esc(g.opponent || 'Opponent')}</h1>
-      <p class="muted">${esc(season.team)} · ${longDate(g.date)}${g.time ? ' · ' + fmtTime(g.time) : ''}${r ? ` · <b class="res res-${r}">${r}</b> ${g.team_score}–${g.opp_score}` : ''}</p></div>
-    <div class="actions no-print"><button onclick="print()">Print</button>${isAdmin() ? `<a class="button" href="#/game/${g.id}">Edit</a>` : ''}</div>
+  <div class="page-head no-print">
+    <div><a href="#/" class="back">← Season</a></div>
+    <div class="actions"><button onclick="print()">Print</button>${isAdmin() ? `<a class="button" href="#/game/${g.id}">Edit</a>` : ''}</div>
   </div>
+  <section class="report-page team-colors">
+  <div class="report-title">${pawSvg('ho-paw')}<div><h1>vs ${esc(g.opponent || 'Opponent')}</h1>
+    <p>${esc(season.team)} · ${longDate(g.date)}${g.time ? ' · ' + fmtTime(g.time) : ''}${r ? ` · <b class="res res-${r}">${r}</b> ${g.team_score}–${g.opp_score}` : ''}</p></div></div>
   <div class="table-wrap"><table class="stats">
     <thead><tr><th class="left">Player</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th></tr></thead>
     <tbody>${players.map(p => {
@@ -629,6 +631,7 @@ function viewBoxScore(g, season, players, lineFor) {
       <td>${num(t, 'reb')}</td><td>${num(t, 'ast')}</td><td>${num(t, 'stl')}</td><td>${num(t, 'blk')}</td><td>${num(t, 'tov')}</td><td>${num(t, 'pf')}</td></tr></tfoot>
   </table></div>
   ${g.notes ? `<p class="notes"><strong>Notes:</strong> ${esc(g.notes)}</p>` : ''}
+  </section>
   ${!isParent() && sheetsFor(g.id).length ? `<section class="no-print"><h2>Paper sheet</h2>${sheetGallery(sheetsFor(g.id))}</section>` : ''}`;
 }
 
@@ -693,7 +696,7 @@ function viewPlayer(id) {
 // What a parent sees first: their child's season, plus what's coming up.
 function viewParentHome() {
   if (!state.data) {
-    $app.innerHTML = '<section class="empty"><h1>Welcome!</h1><p>Your player hasn\'t been added to a season yet. Check back soon.</p></section>';
+    $app.innerHTML = '<section class="empty"><h1>No season yet</h1><p>Your player hasn\'t been added to a season yet. Check back soon.</p></section>';
     return;
   }
   const { season, players } = state.data;
@@ -738,7 +741,13 @@ function viewBlankSheet(gameId) {
     <div><h1>Blank stat sheet</h1><p class="muted">Print one for each game. Mark a tally in the box each time it happens. The columns match what “Fill in from sheet photo” reads.</p></div>
     <div class="actions">${g ? `<a class="button" href="#/game/${g.id}">Back to game</a>` : seasonPicker()}<button class="primary" onclick="print()">Print sheet</button></div>
   </div>
-  <section class="report-page blank-sheet">
+  <section class="report-page team-colors blank-sheet">
+    <header class="ho-banner bs-banner">
+      ${pawSvg('ho-paw ho-paw-big')}
+      <p class="ho-kicker">${esc(season.team || 'Our team')} · ${esc(season.name || '')}</p>
+      <h1>Game stat sheet</h1>
+    </header>
+    <div class="bs-body">
     <div class="bs-head">
       <div><b>Game #</b> <span class="bs-line short"></span></div>
       <div><b>Date</b> <span class="bs-line">${g ? esc(fmtDate(g.date)) : ''}</span></div>
@@ -751,6 +760,7 @@ function viewBlankSheet(gameId) {
     </table>
     <div class="bs-score"><b>Score:</b> ${esc(season.team || 'Us')} <span class="bs-line"></span> vs. <span class="bs-line long">${g ? esc(g.opponent) : ''}</span> <span class="bs-line"></span></div>
     <p class="bs-tip">Tip: a free throw goes in the free-throw columns, not “Score point”. Write a small total beside the marks when you can.</p>
+    </div>
   </section>`;
   bindSeasonPicker();
 }
@@ -789,9 +799,11 @@ const pawSvg = cls => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true
 
 // One printable "My season" card per player, in the handout's style: her own totals as cheers, her badges and a
 // line from the coach. Only numbers above zero are shown, and players are never compared.
-function viewCards() {
+function viewCards(onlyId) {
   if (!state.data) return noSeason();
-  const { season, players } = state.data;
+  const { season } = state.data;
+  // #/cards/<id> prints one player's card; #/cards prints them all.
+  const players = state.data.players.filter(p => !onlyId || p.id === Number(onlyId));
   const saved = handoutSaved(season);
   const title = saved.title ?? `${season.name} ${season.team}`.trim();
   const coach = saved.coach ?? 'Coach';
@@ -896,6 +908,42 @@ function viewHandout() {
   bindSeasonPicker();
 }
 
+// One place to find every printout, with plain words and big buttons, for coaches who print rarely.
+function viewPrint() {
+  if (!state.data) return noSeason();
+  const games = [...state.data.games].sort((a, b) => a.date.localeCompare(b.date));
+  const played = games.filter(isPlayed);
+  const today = new Date().toISOString().slice(0, 10);
+  const next = games.find(g => !isPlayed(g) && g.date >= today);
+  const label = g => `${fmtDate(g.date)} vs ${esc(g.opponent || 'Opponent')}`;
+  const opts = (list, sel) => list.map(g => `<option value="${g.id}" ${g === sel ? 'selected' : ''}>${label(g)}</option>`).join('');
+  const tile = (title, what, body) => `<section class="card print-tile"><h2>${title}</h2><p class="muted">${what}</p>${body}</section>`;
+  const go = (href, text) => `<a class="button primary big" href="${href}">${text}</a>`;
+  $app.innerHTML = `
+  <div class="page-head"><div><h1>Print</h1><p class="muted">Pick what you want to print. Each one opens a page with a big Print button.</p></div><div class="actions">${seasonPicker()}</div></div>
+  <div class="print-grid">
+    ${isParent() ? '' : tile('Blank stat sheet', 'For the scorer to fill in by hand during a game. Bring it to the game.',
+      `<label>Game <select id="sheetGame"><option value="blank">No game — leave date and opponent blank</option>${opts(games, next || games[games.length - 1])}</select></label>
+       <button class="primary big" id="goSheet">Open stat sheet</button>`)}
+    ${played.length ? tile('One game’s stats', 'The box score: every player’s numbers from one game.',
+      `<label>Game <select id="boxGame">${opts([...played].reverse(), played[played.length - 1])}</select></label>
+       <button class="primary big" id="goBox">Open game stats</button>`) : ''}
+    ${isParent() ? '' : tile('Team handout', 'The end-of-season page for families: record, highlights and a note from the coach.', go('#/handout', 'Open team handout'))}
+    ${isParent() ? tile('My season card', 'Your player’s season on one page.', go('#/cards', 'Open my season card'))
+      : tile('Player cards', 'Each player’s season stats on one page, in team red. Print one player or the whole team.',
+      `<label>Player <select id="cardPlayer"><option value="">All players (one page each)</option>${state.data.players.map(p => `<option value="${p.id}">${esc(playerLabel(p))}</option>`).join('')}</select></label>
+       <button class="primary big" id="goCards">Open player cards</button>`)}
+    ${tile('End-of-season report', isParent() ? 'Your player’s full season, game by game.' : 'The full season: a team page, then a page with charts for each player.', go('#/report', 'Open end-of-season report'))}
+  </div>`;
+  bindSeasonPicker();
+  const sheet = document.getElementById('goSheet');
+  if (sheet) sheet.onclick = () => { location.hash = '#/sheet/' + document.getElementById('sheetGame').value; };
+  const box = document.getElementById('goBox');
+  if (box) box.onclick = () => { location.hash = '#/box/' + document.getElementById('boxGame').value; };
+  const cards = document.getElementById('goCards');
+  if (cards) cards.onclick = () => { const v = document.getElementById('cardPlayer').value; location.hash = '#/cards' + (v ? '/' + v : ''); };
+}
+
 function viewReport() {
   if (!state.data) return noSeason();
   const { season, players } = state.data;
@@ -905,11 +953,11 @@ function viewReport() {
   const rows = players.map(p => ({ p, t: totals(playerLines(p.id)) }));
   $app.innerHTML = `
   <div class="page-head no-print">
-    <div><h1>Year-end report</h1><p class="muted">${isParent() ? 'Your player\'s season, ready to print.' : 'A team summary page, then one page per player.'} Use “Print” and choose “Save as PDF” to keep a copy.</p></div>
+    <div><h1>End-of-season report</h1><p class="muted">${isParent() ? 'Your player\'s season, ready to print.' : 'A team summary page, then one page per player.'} Use “Print” and choose “Save as PDF” to keep a copy.</p></div>
     <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<a class="button" href="#/cards">${isParent() ? 'My season card' : 'Player cards'}</a><button class="primary" onclick="print()">Print report</button></div>
   </div>
-  ${isParent() ? '' : `<section class="report-page">
-    <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${esc(season.team || 'Our team')}</h1><p>${esc(season.name)}${/season$/i.test(season.name.trim()) ? '' : ' season'} report</p></div></div>
+  ${isParent() ? '' : `<section class="report-page team-colors">
+    <div class="report-title">${pawSvg('ho-paw')}<div><h1>${esc(season.team || 'Our team')}</h1><p>${esc(season.name)}${/season$/i.test(season.name.trim()) ? '' : ' season'} report</p></div></div>
     <div class="tiles">
       <div class="tile"><span class="tile-label">Games</span><strong>${games.length}</strong></div>
       <div class="tile"><span class="tile-label">Record</span><strong>${rec.W}-${rec.L}${rec.T ? '-' + rec.T : ''}</strong></div>
@@ -926,8 +974,8 @@ function viewReport() {
     <tbody>${games.map(g => `<tr><td class="left">${fmtDate(g.date)}${g.time ? ' · ' + fmtTime(g.time) : ''}</td><td class="left">${esc(g.opponent)}</td><td>${result(g) || '–'}</td>
       <td>${g.team_score != null && g.opp_score != null ? `${g.team_score}–${g.opp_score}` : '–'}</td></tr>`).join('')}</tbody></table>
   </section>`}
-  ${players.map(p => `<section class="report-page">
-    <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${esc(playerLabel(p))}</h1><p>${esc(season.team)} · ${esc(season.name)}</p></div></div>
+  ${players.map(p => `<section class="report-page team-colors">
+    <div class="report-title">${pawSvg('ho-paw')}<div><h1>${esc(playerLabel(p))}</h1><p>${esc(season.team)} · ${esc(season.name)}</p></div></div>
     ${playerSection(p, { compact: true })}</section>`).join('')}`;
   bindSeasonPicker();
 }
@@ -1243,12 +1291,42 @@ async function boot() {
   await loadSeasons(); await loadSeason();
   route();
 }
-function route() {
+// Route, then play the page's entrance: a quick fade, and big whole numbers counting up.
+async function route() {
+  const fresh = location.hash !== route.last; route.last = location.hash;
+  await renderRoute();
+  if (fresh && !reducedMotion()) { $app.classList.remove('page-in'); void $app.offsetWidth; $app.classList.add('page-in'); }
+  countUp();
+}
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp() {
+  if (reducedMotion()) return;
+  // Only plain numbers in text-only elements: never one a coach is editing.
+  const els = [...$app.querySelectorAll('.tile strong, .ho-cheer strong, .ho-big strong, .ho-highlights strong, .ho-games strong')]
+    .filter(el => !el.children.length && !el.isContentEditable && (el.dataset.n || /^\d+$/.test(el.textContent.trim())));
+  // The real number is kept on the element, so a second call mid-count never starts from a half-counted value.
+  els.forEach(el => { el.dataset.n ??= el.textContent.trim(); });
+  const run = countUp.run = (countUp.run || 0) + 1;
+  const ends = els.map(el => Number(el.dataset.n)), t0 = performance.now(), ms = 700;
+  if (!ends.some(n => n > 1)) return;
+  const done = () => els.forEach((el, i) => { el.textContent = ends[i]; });
+  addEventListener('beforeprint', done, { once: true });
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), ease = 1 - Math.pow(1 - k, 3);
+    if (run !== countUp.run) return;
+    els.forEach((el, i) => { if (el.isConnected) el.textContent = Math.round(ends[i] * ease); });
+    if (k < 1) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+}
+function renderRoute() {
   if (!state.me) return boot();
   document.getElementById('topbar').hidden = false;
   const [, page, id] = location.hash.split('/');
   document.querySelectorAll('.topbar nav a').forEach(a => {
-    const on = a.getAttribute('href') === '#/' + (page || '');
+    // Every printout page counts as being under "Print".
+    const navPage = ['report', 'handout', 'cards', 'sheet', 'box'].includes(page) ? 'print' : page;
+    const on = a.getAttribute('href') === '#/' + (navPage || '');
     a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
   window.scrollTo(0, 0);
@@ -1261,9 +1339,10 @@ function route() {
   if (page === 'player') return viewPlayer(id);
   if (page === 'live') return viewLive(id);
   if (page === 'practice') return viewPractice(id);
+  if (page === 'print') return viewPrint();
   if (page === 'report') return viewReport();
   if (page === 'handout') return viewHandout();
-  if (page === 'cards') return viewCards();
+  if (page === 'cards') return viewCards(id);
   if (page === 'sheet') return viewBlankSheet(id);
   if (page === 'settings') return viewSettings();
   if (isParent()) return viewParentHome();

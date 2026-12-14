@@ -1,13 +1,13 @@
 :root {
   /* color: base */
-  --ink: #1d2433; --muted: #5f6776; --line: #e3e5ea; --line-strong: #c9ccd3;
-  --bg: #f6f5f2; --card: #fff; --surface-2: #fafaf8; --hover: #fbfaf7;
-  /* color: brand */
-  --brand: #1f3a5f; --on-brand: #fff; --on-brand-muted: #cfd8e6;
-  --accent: #e8702a;        /* decoration only: ball, chart line, borders */
-  --accent-strong: #c25515; /* text and filled buttons (4.5:1 with white) */
-  --accent-hover: #a94a10;
-  --ball-line: #7a3410;
+  --ink: #1f1f22; --muted: #616166; --line: #e5e4e1; --line-strong: #cbcac6;
+  --bg: #f6f5f2; --card: #fff; --surface-2: #faf9f7; --hover: #fbfaf8;
+  /* color: brand. Chrome is scoreboard charcoal; Huskies red is the one accent, as on the printouts. */
+  --brand: #232326; --on-brand: #fff; --on-brand-muted: #c9c9cd;
+  --accent: #d7263d;        /* decoration only: chart line, borders, medals */
+  --accent-strong: #b3121f; /* text and filled buttons (7:1 with white) */
+  --accent-hover: #8f0e19;
+  --ball: #e8702a; --ball-line: #7a3410; /* the logo ball keeps its real leather color */
   /* color: status */
   --good: #1a7a43; --good-soft: #eaf6ef; --good-line: #b9e0c8;
   --bad: #c0392b;  --bad-soft: #fdecea;  --bad-line: #f1b8b0;
@@ -26,7 +26,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-a { color: var(--brand); }
+a { color: var(--accent-strong); }
 h1 { font-size: var(--text-xl); margin: var(--space-1) 0; }
 h2 { font-size: var(--text-lg); margin: var(--space-7) 0 var(--space-3); }
 h3 { font-size: var(--text-md); margin: var(--space-5) 0 var(--space-2); }
@@ -43,9 +43,9 @@ h3 { font-size: var(--text-md); margin: var(--space-5) 0 var(--space-2); }
 .topbar .who { display: flex; align-items: center; gap: var(--space-4); font-size: var(--text-sm); color: var(--on-brand-muted); }
 .topbar .logout { padding: var(--space-2) var(--space-4); border-radius: var(--r-sm); border-color: rgba(255,255,255,.35); background: transparent; color: var(--on-brand); white-space: nowrap; }
 .topbar .logout:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.6); }
-.brand { display: flex; align-items: center; gap: var(--space-3); font-weight: 700; font-size: var(--text-md); }
+.brand { display: flex; align-items: center; gap: var(--space-3); font-weight: 600; font-size: var(--text-md); }
 .brand.big { font-size: var(--text-xl); color: var(--brand); justify-content: center; }
-.ball { width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--accent); position: relative; display: inline-block; flex: none;
+.ball { width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--ball); position: relative; display: inline-block; flex: none;
   background-image: linear-gradient(transparent 46%, var(--ball-line) 46% 54%, transparent 54%), linear-gradient(90deg, transparent 46%, var(--ball-line) 46% 54%, transparent 54%); }
 
 main { max-width: 1100px; margin: 0 auto; padding: var(--space-6); }
@@ -64,7 +64,23 @@ input, select, textarea { font: inherit; color: var(--ink); padding: var(--space
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-strong); outline-offset: -1px; border-color: transparent; }
 a:focus-visible, button:focus-visible, .button:focus-visible, summary:focus-visible { outline: none; box-shadow: var(--focus); }
 .topbar a:focus-visible, .topbar button:focus-visible { box-shadow: 0 0 0 2px var(--brand), 0 0 0 4px var(--on-brand); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .shot-grid button:active, .stat-grid button:active { transform: none; } }
+/* Motion: short and quiet. Everything here switches off for reduced motion and for print. */
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes dot-in { from { opacity: 0; } to { opacity: 1; } }
+#app.page-in { animation: page-in .22s ease-out; }
+button, .button { transition: transform .08s ease-out, background-color .15s, border-color .15s, box-shadow .15s; }
+button:active:not(:disabled), .button:active { transform: scale(.97); }
+.chart .line { stroke-dasharray: 1; animation: draw-line .9s ease-out both; }
+.chart .dot { animation: dot-in .3s ease-out .7s both; }
+.print-tile { transition: transform .15s ease-out, box-shadow .15s ease-out; }
+.print-tile:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgb(0 0 0 / .06); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .shot-grid button:active, .stat-grid button:active, button:active, .button:active, .print-tile:hover { transform: none; }
+  .chart .line { stroke-dasharray: none; }
+}
+@media print { *, *::before, *::after { animation: none !important; transition: none !important; } .chart .line { stroke-dasharray: none; } }
 textarea { width: 100%; resize: vertical; }
 .num { width: 5rem; }
 .error { color: var(--bad); min-height: 1.2em; margin: var(--space-1) 0; font-size: var(--text-sm); }
@@ -86,7 +102,7 @@ textarea { width: 100%; resize: vertical; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-4); }
 .tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-4) var(--space-5); display: flex; flex-direction: column; }
 .tile-label { font-size: var(--text-xs); color: var(--muted); }
-.tile strong { font-size: var(--text-stat); }
+.tile strong { font-size: var(--text-stat); font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .tile .muted { font-size: var(--text-xs); }
 .small-tiles strong { font-size: var(--text-lg); }
 .cards { display: grid; gap: var(--space-5); margin-bottom: var(--space-5); }
@@ -102,7 +118,7 @@ table { border-collapse: collapse; width: 100%; }
 .stats th, .entry th { font-size: var(--text-xs); color: var(--muted); font-weight: 600; background: var(--surface-2); }
 th.left, td.left { text-align: left; }
 tbody tr:hover { background: var(--hover); }
-tfoot td { font-weight: 700; background: var(--surface-2); border-bottom: 0; }
+tfoot td { font-weight: 600; background: var(--surface-2); border-bottom: 0; }
 tr.dnp td { color: var(--muted); }
 .stats a { text-decoration: none; font-weight: 600; }
 .entry td { padding: var(--space-1); }
@@ -117,7 +133,7 @@ tr.dnp td { color: var(--muted); }
 .scan-note { background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: var(--radius); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); }
 .entry tr.dnp input[type=number] { opacity: .35; }
 .entry input[type=checkbox] { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
-.pts-cell { font-weight: 700; min-width: 2.5rem; }
+.pts-cell { font-weight: 600; min-width: 2.5rem; }
 .game-info { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-5); }
 .roster td { padding: var(--space-1) var(--space-2) var(--space-1) 0; border-bottom: 1px solid var(--line); }
 .imp td.up { color: var(--good); } .imp td.down { color: var(--bad); }
@@ -158,7 +174,13 @@ tr.dnp td { color: var(--muted); }
 .report-title p { margin: 0; color: var(--muted); }
 
 /* Handout and player cards wear the team's colors (Benzie Central Huskies: red and white), not the app's. */
-.handout { padding: 0; overflow: hidden; --brand: #a3111c; --accent: #d7263d; --accent-strong: #b3121f; --on-brand-muted: #ffd9dc; }
+/* Every printout (handout, cards, year-end report, box score, blank sheet) wears them. */
+.handout, .team-colors { --brand: #a3111c; --accent: #d7263d; --accent-strong: #b3121f; --on-brand-muted: #ffd9dc; }
+.handout { padding: 0; overflow: hidden; }
+.team-colors .report-title { background: var(--brand); color: var(--on-brand); border-radius: var(--r-sm); border-bottom: 4px solid var(--accent); padding: var(--space-4) var(--space-5); }
+.team-colors .report-title p { color: var(--on-brand-muted); }
+.team-colors .report-title .ho-paw { width: 2.4rem; height: 2.4rem; fill: #fff; flex: none; }
+.team-colors .stats thead th { background: var(--brand); color: var(--on-brand); }
 .ho-banner .ho-paw { fill: #fff; }
 .handout .ho-loss { background: #3b404b; }
 .handout-edit { border-bottom: 1px dashed currentColor; outline-offset: 2px; }
@@ -170,7 +192,7 @@ tr.dnp td { color: var(--muted); }
 .ho-record { display: flex; align-items: center; justify-content: center; gap: var(--space-6); padding: var(--space-6) var(--space-6) 0; }
 .ho-big { width: 120px; height: 120px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--on-brand); }
 .ho-big strong { font-size: 3rem; line-height: 1; }
-.ho-big span { font-weight: 700; }
+.ho-big span { font-weight: 600; }
 .ho-win { background: var(--accent-strong); }
 .ho-loss { background: var(--brand); }
 .ho-games { text-align: center; color: var(--muted); }
@@ -185,7 +207,7 @@ tr.dnp td { color: var(--muted); }
 .ho-highlights { display: flex; justify-content: center; gap: var(--space-4); margin: var(--space-5) var(--space-6) 0; }
 .ho-highlights > div { flex: 0 1 260px; display: flex; flex-direction: column; align-items: center; padding: var(--space-4); border-radius: var(--r-lg); background: var(--brand); color: var(--on-brand); }
 .ho-highlights span { font-weight: 600; color: var(--on-brand-muted); }
-.ho-highlights strong { font-size: var(--text-2xl); line-height: 1.2; }
+.ho-highlights strong { font-size: 3.2rem; line-height: 1.05; margin: var(--space-1) 0; } /* the number is the point: bigger than the tiles above */
 .ho-highlights small { color: var(--on-brand-muted); }
 .ho-roster { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3) var(--space-5); padding: 0 var(--space-6); margin: 0; }
 .ho-roster li { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-lg); font-weight: 600; }
@@ -193,7 +215,7 @@ tr.dnp td { color: var(--muted); }
 .ho-note { position: relative; margin: var(--space-7) var(--space-6) var(--space-6); padding: var(--space-5) var(--space-6) var(--space-5) 5rem; border: 2px dashed var(--accent); border-radius: var(--r-lg); }
 .ho-note .ho-paw { position: absolute; left: var(--space-5); top: var(--space-5); width: 44px; height: 44px; }
 .ho-note p { margin: 0; font-size: var(--text-lg); }
-.ho-sign { margin-top: var(--space-3) !important; font-weight: 700; text-align: right; }
+.ho-sign { margin-top: var(--space-3) !important; font-weight: 600; text-align: right; }
 .card-name { display: flex; align-items: center; gap: var(--space-4); font-size: 2.6rem !important; }
 .card-num { width: 1.6em; height: 1.6em; font-size: 1.6rem; background: #fff; color: var(--brand); }
 .card-badges { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); padding: 0 var(--space-6); }
@@ -208,7 +230,14 @@ tr.dnp td { color: var(--muted); }
   .ho-banner h1 { max-width: none; }
 }
 
-/* blank paper stat sheet */
+/* blank paper stat sheet. Grid lines stay black so the photo reader sees them. */
+.blank-sheet { padding: 0; overflow: hidden; }
+.bs-banner { padding: var(--space-4) var(--space-6); border-bottom-width: 4px; }
+.bs-banner h1 { font-size: var(--text-xl); }
+.bs-banner .ho-paw-big { width: 52px; height: 52px; }
+.bs-body { padding: var(--space-5) var(--space-6) var(--space-6); }
+.bs-table thead th { background: var(--brand); color: var(--on-brand); }
+.bs-table thead th small { color: var(--on-brand-muted); }
 .bs-head { display: flex; gap: var(--space-6); flex-wrap: wrap; margin-bottom: var(--space-5); font-size: var(--text-lg); }
 .bs-line { display: inline-block; min-width: 7em; border-bottom: 1.5px solid var(--ink); padding: 0 var(--space-2); }
 .bs-line.short { min-width: 3em; } .bs-line.long { min-width: 12em; }
@@ -230,6 +259,12 @@ tr.dnp td { color: var(--muted); }
   .report-page:last-child { break-after: auto; }
   .handout-edit { border: 0; }
   .handout { padding: 0; }
+  .bs-body { padding: var(--space-4) 0 0; }
+  .bs-banner { padding: var(--space-3) var(--space-5); }
+  .bs-table td { height: 4em; }
+  .bs-table th { height: 4em; }
+  .bs-head { margin-bottom: var(--space-4); }
+  .bs-score { margin-top: var(--space-4); }
   .ho-h { margin-top: var(--space-6); }
   :root:has(.handout) { font-size: 12.5px; }
   .ho-h { margin: var(--space-5) 0 var(--space-3); }
@@ -284,7 +319,7 @@ form.card.inline { margin: 0 0 var(--space-3); padding: var(--space-4) var(--spa
 .live-player .line b { color: var(--ink); }
 .shot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-3); }
-.shot-grid button, .stat-grid button { min-height: 64px; font-size: var(--text-md); font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: manipulation; }
+.shot-grid button, .stat-grid button { min-height: 64px; font-size: var(--text-md); font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: manipulation; }
 .shot-grid small, .stat-grid small { font-weight: 500; font-size: var(--text-xs); color: var(--muted); }
 .shot-grid .made { background: var(--good-soft); border-color: var(--good-line); }
 .shot-grid .made small { color: var(--good); }
@@ -320,4 +355,12 @@ main:focus, h1:focus { outline: none; }
 .sheet { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-3); }
 .sheet img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; border-radius: var(--r-sm); background: var(--surface-2); }
 .sheet figcaption { font-size: var(--text-xs); color: var(--muted); margin-top: var(--space-2); }
+/* Print page: big, plain choices */
+.print-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-5); }
+.print-tile { display: flex; flex-direction: column; gap: var(--space-3); }
+.print-tile h2 { margin: 0; }
+.print-tile p { margin: 0; flex: 1; }
+.print-tile label { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 600; }
+.print-tile select { width: 100%; }
+.button.big, button.big { font-size: var(--text-lg); padding: var(--space-4) var(--space-5); text-align: center; width: 100%; }
 .button.busy { opacity: .6; pointer-events: none; }

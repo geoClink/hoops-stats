@@ -725,7 +725,7 @@ function viewParentHome() {
 }
 
 // One-page team handout for families: the season's record and team totals, no individual stats.
-// Title and record can be typed over on the page (kept on this device) before printing.
+// Title, record, note and coach's name can be typed over on the page (kept on this device) before printing.
 function viewHandout() {
   if (!state.data) return noSeason();
   const { season } = state.data;
@@ -736,35 +736,43 @@ function viewHandout() {
   const saved = JSON.parse(localStorage.getItem(key) || '{}');
   const title = saved.title ?? `${season.name} ${season.team}`.trim();
   const ed = (f, v) => `<span class="handout-edit" contenteditable="plaintext-only" spellcheck="false" data-f="${f}">${esc(String(v))}</span>`;
-  const tile = (label, v, sub) => `<div class="tile"><span class="tile-label">${label}</span><strong>${v}</strong>${sub ? `<span class="muted">${sub}</span>` : ''}</div>`;
-  const perGame = n => `${avg(n, games.length)} per game`;
-  const items = [
-    ['Points', t.pts, perGame(t.pts), true],
-    ['Rebounds', t.reb, perGame(t.reb), tracked('reb')],
-    ['Assists', t.ast, perGame(t.ast), tracked('ast')],
-    ['Steals', t.stl, perGame(t.stl), tracked('stl')],
-    ['Blocks', t.blk, perGame(t.blk), tracked('blk')],
-    ['Baskets made', t.fgm, `${t.fga} shots · ${pct(t.fgm, t.fga)}`, tracked('fg2m') || tracked('fg2a') || tracked('fg3m')],
-    ['3-pointers', t.fg3m, `${t.fg3a} tried`, tracked('fg3m') || tracked('fg3a')],
-    ['Turnovers', t.tov, perGame(t.tov), tracked('tov')],
-  ].filter(x => x[3]);
+  const paw = cls => `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="14" cy="26" rx="6" ry="8"/><ellipse cx="26" cy="15" rx="6" ry="8"/><ellipse cx="38" cy="15" rx="6" ry="8"/><ellipse cx="50" cy="26" rx="6" ry="8"/></svg>`;
+  // Big totals written as cheers. No averages or percentages: this page is for kids.
+  const cheers = [
+    [t.pts, 'points scored', true],
+    [t.fgm, 'baskets made', tracked('fg2m') || tracked('fg2a') || tracked('fg3m')],
+    [t.reb, 'rebounds grabbed', tracked('reb')],
+    [t.stl, 'times we stole the ball', tracked('stl')],
+    [t.ast, 'assists: passes that set up a basket', tracked('ast')],
+    [t.blk, 'shots blocked', tracked('blk')],
+    [t.fg3m, '3-pointers', tracked('fg3m')],
+  ].filter(x => x[2]);
+  const roster = [...state.data.players].sort((x, y) => (parseInt(x.number) || 0) - (parseInt(y.number) || 0));
   $app.innerHTML = `
   <div class="page-head no-print">
-    <div><h1>Team handout</h1><p class="muted">The season as a team, one page to print for the kids. Click the title, record or games played to change them.</p></div>
+    <div><h1>Team handout</h1><p class="muted">One page to print for the kids and their families. Click anything underlined to change it.</p></div>
     <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><button class="primary" onclick="print()">Print handout</button></div>
   </div>
   <section class="report-page handout">
-    <div class="report-title"><span class="ball" aria-hidden="true"></span><div><h1>${ed('title', title)}</h1><p>Season totals as a team</p></div></div>
-    <div class="handout-record">
-      <div><span class="tile-label">Regular season wins</span><strong>${ed('w', saved.w ?? rec.W)}</strong></div>
-      <div><span class="tile-label">Losses</span><strong>${ed('l', saved.l ?? rec.L)}</strong></div>
-      <div><span class="tile-label">Games played</span><strong>${ed('g', saved.g ?? games.length)}</strong></div>
+    <header class="ho-banner">
+      ${paw('ho-paw ho-paw-big')}
+      <p class="ho-kicker">Season recap</p>
+      <h1>${ed('title', title)}</h1>
+    </header>
+    <div class="ho-record">
+      <div class="ho-big ho-win"><strong>${ed('w', saved.w ?? rec.W)}</strong><span>Wins</span></div>
+      <div class="ho-big ho-loss"><strong>${ed('l', saved.l ?? rec.L)}</strong><span>Losses</span></div>
+      <div class="ho-games"><strong>${ed('g', saved.g ?? games.length)}</strong><span>games played</span></div>
     </div>
-    <h2>Team totals</h2>
-    <div class="tiles handout-tiles">${items.map(([l, v, sub]) => tile(l, v, sub)).join('')}</div>
-    <h2>The team</h2>
-    <p class="handout-roster">${[...state.data.players].sort((x, y) => (parseInt(x.number) || 0) - (parseInt(y.number) || 0)).map(p => `<span>${esc(playerLabel(p))}</span>`).join('')}</p>
-    <p class="handout-foot">Great season, Pups! Every basket, rebound and steal here was a team effort.</p>
+    <h2 class="ho-h">What we did together</h2>
+    <div class="ho-cheers">${cheers.map(([v, label]) => `<div class="ho-cheer"><strong>${v}</strong><span>${label}</span></div>`).join('')}</div>
+    <h2 class="ho-h">Our team</h2>
+    <ul class="ho-roster">${roster.map(p => `<li><span class="ho-num">${esc(p.number || '')}</span>${esc(p.name)}</li>`).join('')}</ul>
+    <div class="ho-note">
+      ${paw('ho-paw')}
+      <p>${ed('note', saved.note ?? 'Great season, Pups! Every basket, rebound and steal was a team effort. We are so proud of you!')}</p>
+      <p class="ho-sign">${ed('coach', saved.coach ?? 'Coach')}</p>
+    </div>
   </section>`;
   $app.querySelectorAll('.handout-edit').forEach(el => el.addEventListener('input', () => {
     const cur = JSON.parse(localStorage.getItem(key) || '{}');

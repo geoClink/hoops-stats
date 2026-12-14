@@ -157,12 +157,40 @@ tr.dnp td { color: var(--muted); }
 .report-title h1 { margin: 0; }
 .report-title p { margin: 0; color: var(--muted); }
 
-.handout-record { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-bottom: var(--space-5); }
-.handout-record > div { border: 2px solid var(--accent); border-radius: var(--radius); padding: var(--space-4); text-align: center; }
-.handout-record strong { display: block; font-size: var(--text-2xl); }
-.handout-edit { border-bottom: 1px dashed var(--line-strong); outline-offset: 2px; }
-.handout-roster { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--text-lg); }
-.handout-foot { margin-top: var(--space-6); text-align: center; color: var(--muted); }
+.handout { padding: 0; overflow: hidden; }
+.handout-edit { border-bottom: 1px dashed currentColor; outline-offset: 2px; }
+.ho-banner { position: relative; background: var(--brand); color: var(--on-brand); padding: var(--space-6) var(--space-7); border-bottom: 6px solid var(--accent); }
+.ho-banner h1 { font-size: var(--text-2xl); line-height: 1.15; margin: 0; max-width: 80%; }
+.ho-kicker { margin: 0 0 var(--space-1); color: var(--on-brand-muted); font-weight: 600; }
+.ho-paw { fill: var(--accent); }
+.ho-paw-big { position: absolute; right: var(--space-6); top: 50%; width: 84px; height: 84px; transform: translateY(-50%) rotate(-15deg); opacity: .9; }
+.ho-record { display: flex; align-items: center; justify-content: center; gap: var(--space-6); padding: var(--space-6) var(--space-6) 0; }
+.ho-big { width: 120px; height: 120px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--on-brand); }
+.ho-big strong { font-size: 3rem; line-height: 1; }
+.ho-big span { font-weight: 700; }
+.ho-win { background: var(--accent-strong); }
+.ho-loss { background: var(--brand); }
+.ho-games { text-align: center; color: var(--muted); }
+.ho-games strong { display: block; font-size: var(--text-2xl); color: var(--ink); }
+.ho-h { text-align: center; margin: var(--space-7) 0 var(--space-4); font-size: var(--text-xl); }
+.ho-cheers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); padding: 0 var(--space-6); }
+.ho-cheer { background: var(--surface-2); border: 2px solid var(--line); border-radius: var(--r-lg); padding: var(--space-5); text-align: center; break-inside: avoid; }
+.ho-cheer strong { display: block; font-size: 2.6rem; line-height: 1.1; color: var(--accent-strong); }
+.ho-cheer span { font-weight: 600; }
+.ho-roster { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3) var(--space-5); padding: 0 var(--space-6); margin: 0; }
+.ho-roster li { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-lg); font-weight: 600; }
+.ho-num { flex: none; width: 2.2em; height: 2.2em; border-radius: var(--r-md) var(--r-md) 50% 50%; background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font-size: var(--text-sm); }
+.ho-note { position: relative; margin: var(--space-7) var(--space-6) var(--space-6); padding: var(--space-5) var(--space-6) var(--space-5) 5rem; border: 2px dashed var(--accent); border-radius: var(--r-lg); }
+.ho-note .ho-paw { position: absolute; left: var(--space-5); top: var(--space-5); width: 44px; height: 44px; }
+.ho-note p { margin: 0; font-size: var(--text-lg); }
+.ho-sign { margin-top: var(--space-3) !important; font-weight: 700; text-align: right; }
+@media (max-width: 640px) {
+  .ho-cheers { grid-template-columns: repeat(2, 1fr); }
+  .ho-roster { grid-template-columns: repeat(2, 1fr); }
+  .ho-big { width: 96px; height: 96px; }
+  .ho-paw-big { display: none; }
+  .ho-banner h1 { max-width: none; }
+}
 
 /* print */
 @media print {
@@ -173,6 +201,8 @@ tr.dnp td { color: var(--muted); }
   .report-page { border: 0; padding: 0; margin: 0; break-after: page; }
   .report-page:last-child { break-after: auto; }
   .handout-edit { border: 0; }
+  .handout { padding: 0; }
+  .ho-h { margin-top: var(--space-6); }
   .table-wrap, .tile, .chart, .card { border-color: var(--line-strong); break-inside: avoid; }
   tr { break-inside: avoid; }
   .two-col { grid-template-columns: 3fr 2fr; }

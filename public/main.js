@@ -979,25 +979,26 @@ function viewReport() {
   const rec = games.reduce((r, g) => { const x = result(g); if (x) r[x]++; return r; }, { W: 0, L: 0, T: 0 });
   const team = totals(state.data.stats);
   const rows = players.map(p => ({ p, t: totals(playerLines(p.id)) }));
+  const saved = handoutSaved(season);
   $app.innerHTML = `
   <div class="page-head no-print">
-    <div><h1>End-of-season report</h1><p class="muted">${isParent() ? 'Your player\'s season, ready to print.' : 'A team summary page, then one page per player.'} Use “Print” and choose “Save as PDF” to keep a copy.</p></div>
+    <div><h1>End-of-season report</h1><p class="muted">${isParent() ? 'Your player\'s season, ready to print.' : 'A team summary page, then one page per player.'} Use “Print” and choose “Save as PDF” to keep a copy.${isAdmin() ? ' Press Edit wording to change the team page’s title and headings.' : ''} <span class="ho-status" role="status"></span></p></div>
     <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<a class="button" href="#/cards">${isParent() ? 'My season card' : 'Player cards'}</a><button class="primary" onclick="print()">Print report</button></div>
   </div>
   ${isParent() ? '' : `<section class="report-page team-colors">
-    <div class="report-title">${pawSvg('ho-paw')}<div><h1>${esc(season.team || 'Our team')}</h1><p>${esc(season.name)}${/season$/i.test(season.name.trim()) ? '' : ' season'} report</p></div></div>
+    <div class="report-title">${pawSvg('ho-paw')}<div><h1>${ed('rt', saved.rt ?? (season.team || 'Our team'))}</h1><p>${ed('rs', saved.rs ?? `${season.name}${/season$/i.test(season.name.trim()) ? '' : ' season'} report`)}</p></div></div>
     <div class="tiles">
       <div class="tile"><span class="tile-label">Games</span><strong>${games.length}</strong></div>
       <div class="tile"><span class="tile-label">Record</span><strong>${rec.W}-${rec.L}${rec.T ? '-' + rec.T : ''}</strong></div>
       <div class="tile"><span class="tile-label">Team points</span><strong>${team.pts}</strong><span class="muted">${avg(team.pts, games.length)} per game</span></div>
       <div class="tile"><span class="tile-label">Team rebounds</span><strong>${team.reb}</strong><span class="muted">${avg(team.reb, games.length)} per game</span></div>
     </div>
-    <h2>Player totals</h2>
+    <h2>${ed('rh1', saved.rh1 ?? 'Player totals')}</h2>
     <table class="stats"><thead><tr><th class="left">Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FG%</th><th>FT%</th><th>Games here</th><th>Practices</th></tr></thead>
     <tbody>${rows.map(({ p, t }) => `<tr><td class="left">${esc(playerLabel(p))}</td><td>${t.gp}</td><td><strong>${t.pts}</strong></td><td>${avg(t.pts, t.gp)}</td>
       <td>${num(t, 'reb')}</td><td>${num(t, 'ast')}</td><td>${num(t, 'stl')}</td><td>${num(t, 'blk')}</td><td>${num(t, 'tov')}</td><td>${pct(t.fgm, t.fga)}</td><td>${pct(t.ftm, t.fta)}</td>
       ${(a => `<td>${attText(a.gHere, a.gTotal)}</td><td>${attText(a.pHere, a.pTotal)}</td>`)(attendance(p.id))}</tr>`).join('')}</tbody></table>
-    <h2>Results</h2>
+    <h2>${ed('rh2', saved.rh2 ?? 'Results')}</h2>
     <table class="stats"><thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>Result</th><th>Score</th></tr></thead>
     <tbody>${games.map(g => `<tr><td class="left">${fmtDate(g.date)}${g.time ? ' · ' + fmtTime(g.time) : ''}</td><td class="left">${esc(g.opponent)}</td><td>${result(g) || '–'}</td>
       <td>${g.team_score != null && g.opp_score != null ? `${g.team_score}–${g.opp_score}` : '–'}</td></tr>`).join('')}</tbody></table>
@@ -1005,6 +1006,7 @@ function viewReport() {
   ${players.map(p => `<section class="report-page team-colors">
     <div class="report-title">${pawSvg('ho-paw')}<div><h1>${esc(playerLabel(p))}</h1><p>${esc(season.team)} · ${esc(season.name)}</p></div></div>
     ${playerSection(p, { compact: true })}</section>`).join('')}`;
+  bindHandoutEdits(season, saved);
   bindSeasonPicker();
 }
 

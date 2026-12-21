@@ -5,7 +5,7 @@
   "description": "Basketball team stats with logins, progress charts and printable reports",
   "scripts": {
     "start": "node local-server.js",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.js test/*.test.mjs",
     "test:a11y": "playwright test e2e/a11y.spec.js",
     "test:browser": "playwright test",
     "test:perf": "playwright test -c playwright.perf.config.mjs",

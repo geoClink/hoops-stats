@@ -331,6 +331,16 @@ a.tile.kid:hover { border-color: var(--accent); }
 /* demo */
 .demo-bar { background: var(--warn-soft); border-bottom: var(--border) solid var(--warn-line); color: var(--ink); font-size: var(--text-sm); padding: var(--space-2) var(--space-5); text-align: center; }
 .demo-bar .link { margin-left: var(--space-2); }
+.demo-bar.net-bar { background: var(--card); border-bottom-color: var(--line-strong); }
+/* A page that couldn't load: what happened and one way to try again. */
+.load-error { text-align: center; padding: var(--space-7) var(--space-4); }
+.load-error p { margin: var(--space-2) auto var(--space-4); max-width: var(--read-max); color: var(--muted); }
+/* Privacy page */
+.prose { max-width: var(--read-max); }
+.prose h2 { font-size: var(--text-lg); }
+.prose li { margin: var(--space-2) 0; }
+.site-links { margin-top: var(--space-4); font-size: var(--text-sm); }
+.site-links a { display: inline-flex; align-items: center; min-height: var(--tap-target); min-width: var(--tap-target); }
 .demo-cta { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--muted); }
 
 /* screen readers & keyboard */

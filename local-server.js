@@ -6,6 +6,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { createHandler, pgDb } = require('./lib/api');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -23,12 +24,20 @@ async function localDb() {
   };
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+// The same security headers Vercel sends (vercel.json), so local runs and browser tests see the real policy.
+const HEADERS = Object.fromEntries(require('./vercel.json').headers[0].headers.map(h => [h.key, h.value]));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 function serveStatic(req, res, url) {
   let file = path.normalize(path.join(PUBLIC, decodeURIComponent(url.pathname)));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(PUBLIC, 'index.html');
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  const type = TYPES[path.extname(file)] || 'application/octet-stream';
+  // Compress text like Vercel does, so speed budgets measure what phones really download.
+  if (/text|javascript|svg|xml/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    res.writeHead(200, { 'Content-Type': type, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+    return fs.createReadStream(file).pipe(zlib.createGzip()).pipe(res);
+  }
+  res.writeHead(200, { 'Content-Type': type });
   fs.createReadStream(file).pipe(res);
 }
 
@@ -37,6 +46,7 @@ function serveStatic(req, res, url) {
   const handle = createHandler(dbUrl ? pgDb(dbUrl) : await localDb());
   http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
+    for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
     if (url.pathname.startsWith('/api/')) handle(req, res, url.pathname);
     else serveStatic(req, res, url);
   }).listen(PORT, HOST, () =>

@@ -15,12 +15,23 @@
   <meta property="og:image:alt" content="Hoops Stats: a player's points-per-game chart trending up">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://hoops-stats-hazel.vercel.app/og.png">
+  <link rel="canonical" href="https://hoops-stats-hazel.vercel.app/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/tokens.css?v=1">
-  <link rel="stylesheet" href="/styles.css?v=16">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [
+    {"@type": "WebSite", "@id": "https://hoops-stats-hazel.vercel.app/#site", "name": "Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/"},
+    {"@type": "WebApplication", "name": "Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/",
+     "applicationCategory": "SportsApplication", "operatingSystem": "Web browser",
+     "description": "Stats for a youth basketball team: entered live on a phone at the game or read from a photo of the paper stat sheet, a page for every player showing progress, badges, and printable year-end reports. Parents see only their own child.",
+     "featureList": ["Live stat entry on a phone, kept on the phone without signal", "Fill in a game from a photo of the paper stat sheet", "Player pages with points-per-game charts and badges", "Printable box scores, handouts, season cards and year-end reports", "Coach, view-only and parent logins"],
+     "isPartOf": {"@id": "https://hoops-stats-hazel.vercel.app/#site"}}
+  ]}
+  </script>
+  <link rel="stylesheet" href="/tokens.css?v=2">
+  <link rel="stylesheet" href="/styles.css?v=17">
 </head>
 <body>
-  <a class="skip" href="#app" onclick="event.preventDefault(); document.getElementById('app').focus()">Skip to content</a>
+  <a class="skip" href="#app">Skip to content</a>
   <div id="srLive" class="sr-only" role="status" aria-live="polite"></div>
   <header class="topbar no-print" id="topbar" hidden>
     <a href="#/" class="brand"><span class="ball" aria-hidden="true"></span>Hoops Stats</a>
@@ -35,7 +46,15 @@
     You're trying the demo: the players are made up and changes disappear when you close this tab.
     <button class="link" id="exitDemo">Exit demo</button>
   </div>
+  <div class="demo-bar net-bar no-print" id="netBar" role="status" hidden>You’re offline. Live entry keeps stats on this phone until the connection is back.</div>
+  <noscript>
+  <main>
+    <h1>Hoops Stats</h1>
+    <p>Stats for a youth basketball team. Coaches enter stats live on a phone at the game, or fill a game in from a photo of the paper stat sheet. Every player gets a page showing how they are improving, with badges for milestones like a first basket, and the season prints as box scores, handouts and a year-end report. Parents log in to see only their own child.</p>
+    <p>Hoops Stats needs JavaScript turned on. <a href="/privacy.html">Privacy</a></p>
+  </main>
+  </noscript>
   <main id="app" tabindex="-1"></main>
-  <script src="/main.js?v=14"></script>
+  <script src="/main.js?v=15"></script>
 </body>
 </html>

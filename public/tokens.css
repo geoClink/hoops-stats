@@ -50,7 +50,7 @@
   --hair: 1px; --border: 1px; --border-print: 1.5px; --border-strong: 2px; --border-chart: 2.5px; --border-rule: 3px; --border-banner-sm: 4px; --border-banner: 6px;
   --outline: 2px; --outline-inset: -1px; --outline-gap: 2px; --r-xs: 2px;
   /* layout widths and grid columns */
-  --content-max: 1100px; --live-width: 560px; --auth-width: 380px; --auth-min-height: 80vh;
+  --content-max: 1100px; --live-width: 560px; --auth-width: 380px; --auth-min-height: 80vh; --read-max: 65ch; /* privacy page reading width */
   --col-sm: 160px; --col-md: 208px; --col-lg: 280px; /* the only three column widths */
   --num-width: 5rem; --date-col: 5rem; --note-indent: 5rem; --field-min: 12rem;
   /* component sizes. --tap-target: anything you can tap is at least this big (44px) */

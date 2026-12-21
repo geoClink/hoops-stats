@@ -14,5 +14,6 @@ export const PAGES = {
   'blank sheet': '/?demo#/sheet/9019',
   'box score': '/?demo#/box/9019',
   settings: '/?demo#/settings',
+  privacy: '/privacy.html',
   'style guide': '/style-guide.html',
 };

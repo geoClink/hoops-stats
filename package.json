@@ -7,7 +7,9 @@
     "start": "node local-server.js",
     "test": "node --test test/",
     "test:a11y": "playwright test e2e/a11y.spec.js",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:perf": "playwright test -c playwright.perf.config.mjs",
+    "test:visual": "playwright test e2e/visual.spec.js"
   },
   "engines": {
     "node": ">=22"

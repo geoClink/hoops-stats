@@ -135,3 +135,36 @@ test('logging out ends the session', async () => {
   ok(await call('POST', '/logout', undefined, r.cookie));
   assert.equal((await call('GET', '/seasons', undefined, r.cookie)).status, 401);
 });
+
+// Standard 15 (access): a sweep over every route. Logged out, everything but sign-in is refused; view-only and
+// parent logins can't change anything or reach admin pages, and can't turn themselves into admins.
+const WRITES = () => [
+  ['POST', '/seasons', { name: 'X' }], ['PUT', `/seasons/${seasonId}`, { name: 'X' }], ['DELETE', `/seasons/${seasonId}`],
+  ['PUT', `/seasons/${seasonId}/handout`, { note: 'x' }],
+  ['POST', '/players', { season_id: seasonId, name: 'X', number: '1' }], ['PUT', `/players/${kidA}`, { name: 'X' }], ['DELETE', `/players/${kidA}`],
+  ['POST', '/games', { season_id: seasonId, date: '2026-01-01', opponent: 'X' }], ['PUT', `/games/${gameId}`, { opponent: 'X' }], ['DELETE', `/games/${gameId}`],
+  ['POST', '/practices', { season_id: seasonId, date: '2026-01-01' }],
+  ['POST', `/games/${gameId}/sheets`, { media_type: 'image/jpeg', image: 'A'.repeat(200) }],
+  ['POST', '/scan', { media_type: 'image/jpeg', image: 'A'.repeat(200), season_id: seasonId }],
+  ['POST', '/users', { username: 'sneaky', password: 'longpassword', role: 'admin' }], ['PUT', '/users/1', { player_ids: [kidB] }], ['DELETE', '/users/1'],
+];
+
+test('access sweep: logged out, every data route is refused', async () => {
+  for (const [m, p, b] of [['GET', '/seasons'], ['GET', `/seasons/${seasonId}`], ['GET', '/users'], ['GET', '/sheets/1'], ['POST', '/password', { password: 'x', new_password: 'longpassword2' }], ...WRITES()]) {
+    assert.equal((await call(m, p, b)).status, 401, `${m} ${p} without a login`);
+  }
+});
+
+test('access sweep: view-only and parent logins change nothing and never reach admin routes', async () => {
+  const viewer = (await call('POST', '/login', { username: 'helper', password: 'longpassword' })).cookie;
+  const parent = (await call('POST', '/login', { username: 'alex-mom', password: 'longpassword' })).cookie;
+  for (const [who, as] of [['view-only', viewer], ['parent', parent]]) {
+    for (const [m, p, b] of WRITES()) assert.equal((await call(m, p, b, as)).status, 403, `${who}: ${m} ${p}`);
+    assert.equal((await call('GET', '/users', undefined, as)).status, 403, `${who}: GET /users`);
+  }
+  // Nothing changed, and nobody became an admin.
+  const d = ok(await call('GET', `/seasons/${seasonId}`, undefined, admin));
+  assert.ok(d.players.some(p => p.id === kidA && p.name === 'Alex'));
+  assert.ok(!ok(await call('GET', '/users', undefined, admin)).some(u => u.username === 'sneaky'));
+  assert.equal((await call('POST', '/setup', { username: 'sneaky', password: 'longpassword' })).status, 403);
+});

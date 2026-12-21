@@ -1,0 +1,23 @@
+# Hoops Stats
+
+> Stats for one youth basketball team. Coaches enter stats live on a phone at the game, or fill a game in from a photo of the paper stat sheet; every player gets a page showing how they're improving, and the season prints as box scores, handouts and a year-end report.
+
+Hoops Stats was built for a real elementary-school team. The team's coach sets it up and decides who can log in. Nothing is public: coaches see and change everything, view-only logins can look, and parents see only their own child.
+
+## What it does
+
+- Live entry on a phone: tap who's here, then log made and missed shots, free throws, rebounds, assists, steals, blocks, turnovers and fouls. The score adds itself up, Undo fixes mis-taps, and stats stay on the phone when the gym has no signal.
+- Fill in from sheet photo: a photo of the paper tally sheet fills in the game's boxes; hard-to-read ones are highlighted for the coach to check.
+- A page for every player with points-per-game charts and badges for milestones such as a first basket or a season high.
+- Printouts: blank stat sheets, box scores, a team handout, one-page season cards and an end-of-season report.
+- Practice and game attendance.
+
+## Who it's for
+
+Volunteer coaches and scorekeepers of youth basketball teams, and the players' families.
+
+## Try it
+
+- [Live demo with a made-up team](https://hoops-stats-hazel.vercel.app/?demo): runs entirely in the browser; nothing is sent to the server.
+- [Privacy](https://hoops-stats-hazel.vercel.app/privacy.html): what is stored, who can see it, and the outside services used (Vercel, Neon, Anthropic).
+- [Source code](https://github.com/geoClink/hoops-stats)

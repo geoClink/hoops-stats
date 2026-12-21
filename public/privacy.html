@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · Hoops Stats</title>
+  <meta name="description" content="What Hoops Stats stores about a team and its players, who can see it, and the outside services it uses.">
+  <link rel="canonical" href="https://hoops-stats-hazel.vercel.app/privacy.html">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hoops-stats-hazel.vercel.app/privacy.html">
+  <meta property="og:title" content="Privacy · Hoops Stats">
+  <meta property="og:description" content="What Hoops Stats stores about a team and its players, who can see it, and the outside services it uses.">
+  <meta property="og:image" content="https://hoops-stats-hazel.vercel.app/og.png">
+  <meta property="og:image:alt" content="Hoops Stats: a player's points-per-game chart trending up">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://hoops-stats-hazel.vercel.app/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/tokens.css?v=2">
+  <link rel="stylesheet" href="/styles.css?v=17">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "WebPage", "name": "Privacy · Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/privacy.html",
+   "isPartOf": {"@type": "WebSite", "name": "Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main" class="prose" tabindex="-1">
+    <p><a class="back" href="/">← Hoops Stats</a></p>
+    <h1>Privacy</h1>
+    <p class="muted">Last updated 21 December 2026.</p>
+
+    <p>Hoops Stats keeps one youth basketball team's stats. The team's coach sets it up and decides who gets a login. Players don't use the site; the coach, assistant coaches and parents do.</p>
+
+    <h2>What is stored</h2>
+    <ul>
+      <li><strong>Logins:</strong> a username, a role (coach, view only or parent) and the password, stored only as a salted hash. For a parent login, which player or players it may see.</li>
+      <li><strong>The team:</strong> season and team names, each player's first name or name as the coach types it, jersey number, game schedule and scores, each player's stats per game, practice and game attendance, and the coach's notes on handouts and reports.</li>
+      <li><strong>Stat sheet photos:</strong> if the coach adds a photo of the paper stat sheet to a game, the photo is stored with that game until the coach removes it.</li>
+      <li><strong>Sign-in records:</strong> when a login is open, a random session key that ends after 30 days or at Log out. After a wrong password, the IP address and time, kept for 15 minutes to slow down guessing.</li>
+    </ul>
+
+    <h2>Who can see it</h2>
+    <ul>
+      <li><strong>Coach logins</strong> see and change everything.</li>
+      <li><strong>View-only logins</strong> see everything but can't change it.</li>
+      <li><strong>Parent logins</strong> see only their own child's stats, badges, attendance and report, and never the stat sheet photos.</li>
+      <li>Nothing is public. Without a login you only see the sign-in page and this page.</li>
+    </ul>
+
+    <h2>Cookies and browser storage</h2>
+    <p>One cookie, <code>sid</code>, keeps you logged in. It can't be read by scripts and is only sent to this site. There are no analytics, advertising or tracking cookies, and no tracking scripts.</p>
+    <p>Your browser also keeps which season you last opened, and during live entry at a game it keeps the stats on your phone until they are saved, so nothing is lost without signal. The demo keeps its made-up team in the open tab only.</p>
+
+    <h2>Outside services</h2>
+    <p>These are the only outside services that receive any of the information above:</p>
+    <ul>
+      <li><strong>Vercel</strong> hosts the site and runs its server code, so it handles every request, including your IP address.</li>
+      <li><strong>Neon</strong> hosts the database where everything listed under “What is stored” is kept.</li>
+      <li><strong>Anthropic</strong> reads stat sheet photos, only when a coach presses “Fill in from sheet photo”: the photo and the team's player names and numbers are sent to Anthropic's Claude API, and the numbers it reads come back for the coach to check.</li>
+    </ul>
+    <p>The site loads no fonts, scripts or images from anywhere else. Nothing is sold or shared for advertising.</p>
+
+    <h2>Changing or removing data</h2>
+    <p>The coach can edit or remove players, games, practices, photos and logins at any time in Settings and on each game. Removing a player also removes their stats for that season. To have your child's information changed or removed, ask your team's coach.</p>
+  </main>
+</body>
+</html>

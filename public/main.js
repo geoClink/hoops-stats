@@ -62,9 +62,9 @@ function badges(pid) {
   playerLines(pid).forEach((l, i) => {
     const when = `${fmtDate(l.game.date)} vs ${l.game.opponent || 'Opponent'}`;
     const add = (title, kind) => out.push({ title, when, kind });
-    if (!basket && l.fg2m + l.fg3m > 0) { basket = true; add('First basket!', 'first'); }
-    if (!three && l.fg3m > 0) { three = true; add('First 3-pointer!', 'first'); }
-    if (!ft && l.ftm > 0) { ft = true; add('First free throw!', 'first'); }
+    if (!basket && l.fg2m + l.fg3m > 0) { basket = true; add('First basket', 'first'); }
+    if (!three && l.fg3m > 0) { three = true; add('First 3-pointer', 'first'); }
+    if (!ft && l.ftm > 0) { ft = true; add('First free throw', 'first'); }
     for (const k of Object.keys(best)) {
       if (i > 0 && l[k] > best[k] && l[k] >= 2) add(`Season high: ${l[k]} ${names[k]}`, 'high');
       best[k] = Math.max(best[k], l[k]);
@@ -95,16 +95,21 @@ function loadDemo() {
   if (window.demoApi) return Promise.resolve();
   return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/demo.js?v=2'; sc.onload = ok; sc.onerror = () => no(new Error('Could not load the demo')); document.head.append(sc); });
 }
+const OFFLINE_MSG = 'No connection. Check your signal, then try again.';
+const SERVER_MSG = 'The server had a problem. Try again in a moment.';
 async function api(path, opts = {}) {
   if (inDemo()) { await loadDemo(); return window.demoApi(path, opts); }
-  const res = await fetch('/api' + path, {
-    method: opts.method || 'GET',
-    headers: opts.body ? { 'Content-Type': 'application/json' } : {},
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch('/api' + path, {
+      method: opts.method || 'GET',
+      headers: opts.body ? { 'Content-Type': 'application/json' } : {},
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+  } catch { throw new Error(OFFLINE_MSG); } // no connection: never show the browser's raw "Failed to fetch"
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== '/login') { state.me = null; route(); }
-  if (!res.ok) throw new Error(data.error || 'Request failed');
+  if (!res.ok) throw new Error(data.error || (res.status >= 500 ? SERVER_MSG : 'That didn’t work. Try again.'));
   return data;
 }
 function toast(msg, bad) {
@@ -288,6 +293,7 @@ function viewAuth(setup) {
         <button class="primary wide">${setup ? 'Create account' : 'Log in'}</button>
       </form>
       ${setup ? '' : '<p class="demo-cta">Just looking? <button type="button" class="link" id="tryDemo">Try the demo</button> with a made-up team.</p>'}
+      <p class="site-links muted"><a href="/privacy.html">Privacy</a></p>
     </div>
   </section>`;
   document.getElementById('auth').onsubmit = async e => {
@@ -617,7 +623,7 @@ function viewBoxScore(g, season, players, lineFor) {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><a href="#/" class="back">← Season</a></div>
-    <div class="actions"><button onclick="print()">Print</button>${isAdmin() ? `<a class="button" href="#/game/${g.id}">Edit</a>` : ''}</div>
+    <div class="actions"><button data-print>Print</button>${isAdmin() ? `<a class="button" href="#/game/${g.id}">Edit</a>` : ''}</div>
   </div>
   <section class="report-page team-colors">
   <div class="report-title">${pawSvg('ho-paw')}<div><h1>vs ${esc(g.opponent || 'Opponent')}</h1>
@@ -687,7 +693,7 @@ function viewPlayer(id) {
   $app.innerHTML = `
   <div class="page-head">
     <div><a href="#/" class="back no-print">← Season</a><h1>${esc(playerLabel(p))}</h1><p class="muted">${esc(state.data.season.team)} · ${esc(state.data.season.name)}</p></div>
-    <div class="actions no-print"><button onclick="print()">Print</button></div>
+    <div class="actions no-print"><button data-print>Print</button></div>
   </div>${playerSection(p)}`;
   const lines = playerLines(p.id), labels = lines.map(l => fmtDate(l.game.date));
   $app.querySelectorAll('.chip').forEach(b => b.onclick = () => {
@@ -743,7 +749,7 @@ function viewBlankSheet(gameId) {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><h1>Blank stat sheet</h1><p class="muted">Print one for each game. Mark a tally in the box each time it happens. The columns match what “Fill in from sheet photo” reads.</p></div>
-    <div class="actions">${g ? `<a class="button" href="#/game/${g.id}">Back to game</a>` : seasonPicker()}<button class="primary" onclick="print()">Print sheet</button></div>
+    <div class="actions">${g ? `<a class="button" href="#/game/${g.id}">Back to game</a>` : seasonPicker()}<button class="primary" data-print>Print sheet</button></div>
   </div>
   <section class="report-page team-colors blank-sheet">
     <header class="ho-banner bs-banner">
@@ -782,7 +788,8 @@ function handoutSaved(season) {
 }
 // Text a coach can click to change; plain text for everyone else.
 const OLD_NOTE = 'Great season, Pups! Every basket, rebound and steal was a team effort. We are so proud of you!';
-const NOTE = 'Great season, Pups! Every basket, rebound, assist, blocked shot and steal was a team effort. We are so proud of you!';
+const OLD_NOTE_2 = 'Great season, Pups! Every basket, rebound, assist, blocked shot and steal was a team effort. We are so proud of you!';
+const NOTE = 'Great season, Pups. Every basket, rebound, assist, blocked shot and steal was a team effort. We are so proud of you.';
 const ed = (f, v) => isAdmin() ? `<span class="handout-edit" spellcheck="${f === 'note' || /^p\d+$/.test(f)}" data-f="${f}">${esc(String(v))}</span>` : esc(String(v));
 // Save a moment after typing stops.
 function bindHandoutEdits(season, saved) {
@@ -794,7 +801,7 @@ function bindHandoutEdits(season, saved) {
   const $save = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: 'Save', hidden: true });
   const $cancel = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Cancel', hidden: true });
   actions.prepend($edit, $save, $cancel);
-  const printBtn = actions.querySelector('button[onclick="print()"]');
+  const printBtn = actions.querySelector('button[data-print]');
   let before = {};
   const setEditing = on => {
     $app.classList.toggle('ho-editing', on);
@@ -862,7 +869,7 @@ function viewCards(onlyId) {
       ${b.length ? `<h2 class="ho-h">My badges</h2><div class="card-badges">${b.map(x => `<div class="badge badge-${x.kind}"><span class="medal" aria-hidden="true"></span><div><b>${esc(x.title)}</b><small>${esc(x.when)}</small></div></div>`).join('')}</div>` : ''}
       <div class="ho-note">
         ${pawSvg('ho-paw')}
-        <p>${ed('p' + p.id, saved['p' + p.id] ?? `So proud of you, ${p.name}! Thank you for working hard and being a great teammate.`)}</p>
+        <p>${ed('p' + p.id, saved['p' + p.id] ?? `So proud of you, ${p.name}. Thank you for working hard and being a great teammate.`)}</p>
         <p class="ho-sign">– ${esc(coach)}</p>
       </div>
     </section>`;
@@ -870,7 +877,7 @@ function viewCards(onlyId) {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><h1>Player cards</h1><p class="muted">A “My season” page for ${isParent() ? 'your player' : 'each player'}, ready to print.${isAdmin() ? ' Press Edit wording to write a note just for each player; saved changes show for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
-    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<button class="primary" onclick="print()">Print cards</button></div>
+    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<button class="primary" data-print>Print cards</button></div>
   </div>
   ${players.map(card).join('') || emptyNote('No players yet.', 'A card is made for each player on the roster.', isAdmin() ? '<a class="button" href="#/settings">Add players</a>' : '')}`;
   bindHandoutEdits(season, saved);
@@ -912,7 +919,7 @@ function viewHandout() {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><h1>Team handout</h1><p class="muted">One page to print for the kids and their families.${isAdmin() ? ' Press Edit wording to change the text; saved changes show for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
-    <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><a class="button" href="#/cards">Player cards</a><button class="primary" onclick="print()">Print handout</button></div>
+    <div class="actions">${seasonPicker()}<a class="button" href="#/report">Back to report</a><a class="button" href="#/cards">Player cards</a><button class="primary" data-print>Print handout</button></div>
   </div>
   <section class="report-page handout">
     <header class="ho-banner">
@@ -932,7 +939,7 @@ function viewHandout() {
     <ul class="ho-roster">${roster.map(p => `<li><span class="ho-num">${esc(p.number || '')}</span>${esc(p.name)}</li>`).join('')}</ul>
     <div class="ho-note">
       ${paw('ho-paw')}
-      <p>${ed('note', (!saved.note || saved.note === OLD_NOTE) ? NOTE : saved.note)}</p>
+      <p>${ed('note', (!saved.note || saved.note === OLD_NOTE || saved.note === OLD_NOTE_2) ? NOTE : saved.note)}</p>
       <p class="ho-sign">– ${ed('coach', saved.coach ?? 'Coach')}</p>
     </div>
   </section>`;
@@ -987,7 +994,7 @@ function viewReport() {
   $app.innerHTML = `
   <div class="page-head no-print">
     <div><h1>End-of-season report</h1><p class="muted">${isParent() ? 'Your player\'s season, ready to print.' : 'A team summary page, then one page per player.'} Use “Print” and choose “Save as PDF” to keep a copy.${isAdmin() ? ' Press Edit wording to change the team page’s title and headings.' : ''} <span class="ho-status" role="status"></span></p></div>
-    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<a class="button" href="#/cards">${isParent() ? 'My season card' : 'Player cards'}</a><button class="primary" onclick="print()">Print report</button></div>
+    <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<a class="button" href="#/cards">${isParent() ? 'My season card' : 'Player cards'}</a><button class="primary" data-print>Print report</button></div>
   </div>
   ${isParent() ? '' : `<section class="report-page team-colors">
     <div class="report-title">${pawSvg('ho-paw')}<div><h1>${ed('rt', saved.rt ?? (season.team || 'Our team'))}</h1><p>${ed('rs', saved.rs ?? `${season.name}${/season$/i.test(season.name.trim()) ? '' : ' season'} report`)}</p></div></div>
@@ -1318,7 +1325,21 @@ async function loadSeason() {
 // Shown while the first data loads: the shape of the season page, so nothing jumps when it arrives.
 const skeleton = () => `<div class="skeleton" aria-hidden="true"><div class="sk sk-title"></div><div class="tiles">${
   '<div class="tile"><div class="sk sk-line"></div><div class="sk sk-num"></div></div>'.repeat(4)}</div><div class="sk sk-chart"></div></div>`;
+// A page that couldn't load says why and offers one way to try again, never a blank screen or a raw error.
+function viewLoadError(err, retry) {
+  $app.removeAttribute('aria-busy');
+  const offline = !navigator.onLine || err?.message === OFFLINE_MSG;
+  $app.innerHTML = `<section class="load-error" role="alert">
+    <h1>${offline ? 'You’re offline' : 'Couldn’t load this page'}</h1>
+    <p>${offline ? 'Hoops Stats needs a connection to load the team. Stats entered in live entry stay on this phone until they’re saved.' : esc(err?.message || SERVER_MSG)}</p>
+    <button type="button" class="primary" id="retryLoad">Try again</button>
+  </section>`;
+  document.getElementById('retryLoad').onclick = () => { $app.innerHTML = ''; retry(); };
+}
 async function boot() {
+  try { await bootInner(); } catch (err) { viewLoadError(err, boot); }
+}
+async function bootInner() {
   if ($app.childElementCount === 0) { $app.innerHTML = skeleton(); $app.setAttribute('aria-busy', 'true'); }
   const r = await api('/me');
   state.me = r.user;
@@ -1333,7 +1354,7 @@ async function boot() {
 // Route, then play the page's entrance: a quick fade, and big whole numbers counting up.
 async function route() {
   const fresh = location.hash !== route.last; route.last = location.hash;
-  await renderRoute();
+  try { await renderRoute(); } catch (err) { return viewLoadError(err, route); }
   if (fresh && !reducedMotion()) { $app.classList.remove('page-in'); void $app.offsetWidth; $app.classList.add('page-in'); }
   countUp();
 }
@@ -1394,5 +1415,22 @@ window.addEventListener('hashchange', async () => {
 });
 const exitDemo = () => { delete sessionStorage.demo; delete localStorage.seasonId; state.me = null; document.getElementById('demoBar').hidden = true; location.hash = '#/'; boot(); };
 document.getElementById('exitDemo').onclick = exitDemo;
+// Print buttons and the skip link (no inline handlers, so the Content-Security-Policy can block inline script).
+document.addEventListener('click', e => {
+  if (e.target.closest?.('[data-print]')) print();
+  if (e.target.closest?.('.skip[href="#app"]')) { e.preventDefault(); $app.focus(); }
+});
+// Escape closes an open "Change players" panel and puts focus back on its toggle.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const open = document.activeElement?.closest?.('details[open]') || document.querySelector('details[open]');
+  if (open) { open.open = false; open.querySelector('summary')?.focus(); }
+});
+// Offline banner: shown while the browser has no connection.
+const netBar = document.getElementById('netBar');
+const showNet = () => { netBar.hidden = navigator.onLine; };
+window.addEventListener('online', () => { showNet(); toast('Back online'); });
+window.addEventListener('offline', showNet);
+showNet();
 document.getElementById('logout').onclick = async () => { if (inDemo()) return exitDemo(); await api('/logout', { method: 'POST' }); state.me = null; location.hash = '#/'; boot(); };
 boot();

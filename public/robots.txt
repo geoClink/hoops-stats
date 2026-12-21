@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /style-guide.html
+
+# AI search crawlers are welcome to read the public pages.
+User-agent: OAI-SearchBot
+User-agent: PerplexityBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+
+Sitemap: https://hoops-stats-hazel.vercel.app/sitemap.xml

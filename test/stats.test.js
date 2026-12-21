@@ -9,9 +9,9 @@ function loadPage() {
   const el = () => ({ hidden: false, textContent: '', innerHTML: '', onclick: null, focus() {}, setAttribute() {}, classList: { toggle() {} } });
   const ctx = vm.createContext({
     console, URLSearchParams, setTimeout,
-    document: { getElementById: el, querySelector: el, querySelectorAll: () => [], createElement: el, head: { append() {} }, body: { append() {} } },
+    document: { addEventListener() {}, getElementById: el, querySelector: el, querySelectorAll: () => [], createElement: el, head: { append() {} }, body: { append() {} } },
     location: { search: '', hash: '' }, history: { replaceState() {} },
-    localStorage: {}, sessionStorage: {},
+    localStorage: {}, sessionStorage: {}, navigator: { onLine: true },
     window: { addEventListener() {}, scrollTo() {} },
     fetch: () => new Promise(() => {}), // boot() waits forever: no network in tests
   });
@@ -84,7 +84,7 @@ test('badges: first basket, season high, double digits, points milestone', () =>
     ],
   });
   const titles = run('badges(7)').map(b => b.title);
-  assert.ok(titles.includes('First basket!'), titles.join(' | '));
+  assert.ok(titles.includes('First basket'), titles.join(' | '));
   assert.ok(titles.some(t => t.startsWith('Double digits: 10')), titles.join(' | '));
   assert.ok(titles.some(t => t.startsWith('Season high: 14 points')), titles.join(' | '));
   assert.ok(titles.includes('25 points this season'), titles.join(' | '));

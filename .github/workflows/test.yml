@@ -11,3 +11,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Visual baselines are recorded on a Mac, so they run locally (npm run test:visual), not here.
+      - run: npx playwright test --grep-invert @visual

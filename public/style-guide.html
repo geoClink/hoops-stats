@@ -6,28 +6,29 @@
   <title>Hoops Stats style guide</title>
   <meta name="description" content="Colors, type, spacing and components used in Hoops Stats.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css?v=8">
+  <link rel="stylesheet" href="/tokens.css?v=1">
+  <link rel="stylesheet" href="/styles.css?v=16">
   <style>
     /* Only the guide's own layout. Everything shown comes from styles.css. */
-    main > section { margin-top: var(--space-8); scroll-margin-top: var(--space-5); }
+    main > section { margin-top: var(--space-7); scroll-margin-top: var(--space-4); }
     main > section > h2 { font-size: var(--text-xl); margin: 0 0 var(--space-1); }
-    main > section > p { max-width: 65ch; margin: 0 0 var(--space-5); }
-    h3 { margin: var(--space-6) 0 var(--space-3); }
+    main > section > p { max-width: 65ch; margin: 0 0 var(--space-4); }
+    h3 { margin: var(--space-5) 0 var(--space-2); }
     code { font-size: var(--text-xs); overflow-wrap: anywhere; }
-    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: var(--space-4); }
-    .swatch { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: var(--text-xs); }
-    .swatch i { display: block; height: 56px; border-bottom: 1px solid var(--line); }
-    .swatch div { padding: var(--space-3) var(--space-4) var(--space-4); }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--col-sm), 1fr)); gap: var(--space-3); }
+    .swatch { background: var(--card); border: var(--border) solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: var(--text-xs); }
+    .swatch i { display: block; height: var(--guide-swatch); border-bottom: var(--border) solid var(--line); }
+    .swatch div { padding: var(--space-2) var(--space-3) var(--space-3); }
     .swatch span { display: block; color: var(--muted); }
-    .spec { display: grid; grid-template-columns: 11rem 1fr; gap: var(--space-5); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+    .spec { display: grid; grid-template-columns: var(--guide-label-col) 1fr; gap: var(--space-4); align-items: center; padding: var(--space-2) 0; border-bottom: var(--border) solid var(--line); }
     .spec small { display: block; color: var(--muted); font-size: var(--text-xs); }
-    .spec .bar { height: 16px; background: var(--brand); }
-    .corners { display: flex; flex-wrap: wrap; gap: var(--space-5); }
-    .corners i { display: block; width: 96px; height: 64px; background: var(--card); border: 2px solid var(--brand); margin-bottom: var(--space-2); }
-    .contrast td:first-child span { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: var(--r-sm); }
-    .phone { max-width: 400px; }
+    .spec .bar { height: var(--guide-bar); background: var(--brand); }
+    .corners { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+    .corners i { display: block; width: var(--guide-corner-w); height: var(--guide-corner-h); background: var(--card); border: var(--border-strong) solid var(--brand); margin-bottom: var(--space-1); }
+    .contrast td:first-child span { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--r-sm); }
+    .phone { max-width: var(--guide-phone); }
     .toast.still { position: static; display: inline-block; transform: none; }
-    @media (max-width: 600px) { .spec { grid-template-columns: 1fr; gap: var(--space-2); } .topbar nav { flex-wrap: wrap; } }
+    @media (max-width: 600px) { .spec { grid-template-columns: 1fr; gap: var(--space-1); } .topbar nav { flex-wrap: wrap; } }
   </style>
 </head>
 <body>
@@ -48,12 +49,12 @@
       <div id="colors"></div>
       <h3>Contrast</h3>
       <p>Normal text needs at least 4.5 to 1 (WCAG AA). These are measured from the current colors.</p>
-      <div class="table-wrap"><table class="stats contrast"><thead><tr><th class="left" scope="col">Pair</th><th scope="col">Ratio</th><th scope="col">AA text</th></tr></thead><tbody id="contrast"></tbody></table></div>
+      <div class="table-wrap" role="region" tabindex="0" aria-label="Contrast pairs"><table class="stats contrast"><thead><tr><th class="left" scope="col">Pair</th><th scope="col">Ratio</th><th scope="col">AA text</th></tr></thead><tbody id="contrast"></tbody></table></div>
     </section>
 
     <section id="type">
       <h2>Type</h2>
-      <p>The device's own font, so nothing has to download at the gym. Body text is 15px. Numbers in tables line up in columns.</p>
+      <p>The device's own font, so nothing has to download at the gym. Body text is 15px at the browser's normal size, and grows with the reader's text setting. Numbers in tables line up in columns.</p>
       <div id="types"></div>
     </section>
 
@@ -102,7 +103,7 @@
       </div>
 
       <h3>Stats table</h3>
-      <div class="table-wrap"><table class="stats">
+      <div class="table-wrap" role="region" tabindex="0" aria-label="Sample stats table"><table class="stats">
         <thead><tr><th class="left" scope="col">Player</th><th scope="col">PTS</th><th scope="col">FG</th><th scope="col">REB</th><th scope="col">AST</th></tr></thead>
         <tbody><tr><td class="left">#4 Maya</td><td>10</td><td>5-9</td><td>6</td><td>2</td></tr><tr><td class="left">#11 Zoe</td><td>6</td><td>3-8</td><td>4</td><td>1</td></tr><tr class="dnp"><td class="left">#7 Ella</td><td colspan="4">Did not play</td></tr></tbody>
         <tfoot><tr><td class="left">Team</td><td>16</td><td>8-17</td><td>10</td><td>3</td></tr></tfoot>
@@ -186,7 +187,7 @@
     const spec = (t, use, sample) => `<div class="spec"><div><code>--${t}</code><small>${val(t)} · ${use}</small></div>${sample}</div>`;
     fill('types', Object.entries({ 'text-2xl': 'Scoreboard', 'text-xl': 'Page title', 'text-stat': 'Number in a tile', 'text-lg': 'Section title', 'text-md': 'Small heading, phone buttons', 'text-sm': 'Form labels, notes', 'text-xs': 'Table headers, captions' })
       .map(([t, use]) => spec(t, use, `<span style="font-size:var(--${t})">Hawks 24, Lakeside 18</span>`)).join(''));
-    fill('spaces', ['Label to field', 'Tight gaps', 'Between buttons', 'Between tiles', 'Inside cards', 'Page edge, columns', 'Login card', 'Empty pages']
+    fill('spaces', ['Label to field, tight gaps', 'Between buttons', 'Between tiles', 'Inside cards', 'Page edge, columns', 'Login card', 'Empty pages']
       .map((use, i) => spec('space-' + (i + 1), use, `<div class="bar" style="width:var(--space-${i + 1})"></div>`)).join(''));
     fill('corners', Object.entries({ 'r-sm': 'Fields', 'r-md': 'Buttons', radius: 'Cards', 'r-lg': 'Login card', 'r-pill': 'Filters' })
       .map(([t, use]) => `<div><i style="border-radius:var(--${t})"></i><code>--${t}</code><br><span class="muted small">${use}</span></div>`).join(''));

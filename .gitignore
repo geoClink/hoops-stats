@@ -3,3 +3,5 @@ data/
 .vercel/
 .env*
 .vercel
+test-results/
+playwright-report/

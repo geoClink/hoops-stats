@@ -5,7 +5,9 @@
   "description": "Basketball team stats with logins, progress charts and printable reports",
   "scripts": {
     "start": "node local-server.js",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "test:a11y": "playwright test e2e/a11y.spec.js",
+    "test:browser": "playwright test"
   },
   "engines": {
     "node": ">=22"
@@ -15,6 +17,8 @@
     "pg": "^8.13.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.0"
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.3.0",
+    "@playwright/test": "^1.66.0"
   }
 }

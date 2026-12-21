@@ -1,0 +1,74 @@
+/* Hoops Stats design tokens. The only file where raw colours, sizes, type and motion values live.
+   test/tokens.test.js fails on a raw value anywhere else in public/.
+   Breakpoints can't be variables in @media, so they stay written out in styles.css:
+     760px  two columns stack, top bar wraps
+     640px  handout record circles shrink
+     600px  phone: tighter page padding, nav on its own row */
+:root {
+  /* color: base */
+  --ink: #1f1f22; --muted: #616166; --line: #e5e4e1; --line-strong: #cbcac6;
+  --bg: #f6f5f2; --card: #fff; --surface-2: #faf9f7; --hover: #fbfaf8;
+  /* color: brand. Chrome is scoreboard charcoal; Huskies red is the one accent, as on the printouts. */
+  --brand: #232326; --on-brand: #fff; --on-brand-muted: #c9c9cd;
+  --accent: #d7263d;        /* decoration only: chart line, borders, medals */
+  --accent-strong: #b3121f; /* text and filled buttons (7:1 with white) */
+  --accent-hover: #8f0e19;
+  --ball: #e8702a; --ball-line: #7a3410; /* the logo ball keeps its real leather color */
+  /* color: status */
+  --good: #1a7a43; --good-soft: #eaf6ef; --good-line: #b9e0c8;
+  --bad: #c0392b;  --bad-soft: #fdecea;  --bad-line: #f1b8b0;
+  --miss-soft: #fbf1ee; --miss-line: #ecd0c7;
+  --warn: #9a5b00; --warn-soft: #fff4d6; --warn-line: #ecd9a0; --warn-strong: #c98a00;
+  --gold: #c9a227; --purple: #7b5ea7;
+  /* type scale, rem of the browser's own size (16px unless the reader changed it), so text zoom works:
+     12 / 14 / 15 body / 18 / 20 tile number / 24 / 30 scoreboard, display 40 and 48 for printout numbers */
+  --text-xs: .75rem; --text-sm: .875rem; --text-md: .9375rem; --text-lg: 1.125rem; --text-stat: 1.25rem; --text-xl: 1.5rem; --text-2xl: 1.875rem;
+  /* spacing on a 4px grid: every margin, padding and gap uses one of these */
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem; --space-7: 4rem; /* 4 8 12 16 24 32 64px */
+  /* corners */
+  --r-sm: 6px; --r-md: 8px; --radius: 10px; --r-lg: 14px; --r-pill: 999px;
+  --focus: 0 0 0 3px var(--card), 0 0 0 5px var(--accent-strong);
+  /* color: on the charcoal bar */
+  --on-brand-wash: rgba(255,255,255,.14); --on-brand-line: rgba(255,255,255,.35); --on-brand-line-strong: rgba(255,255,255,.6);
+  --medal-shine: rgba(255,255,255,.55);
+  /* color: team printouts (Benzie Central Huskies red), brand data */
+  --team-red: #a3111c; --team-on-red-muted: #ffd9dc; --team-loss: #3b404b;
+  /* elevation */
+  --shadow-card: 0 1px 3px rgba(0,0,0,.08);
+  --shadow-lift: 0 4px 12px rgb(0 0 0 / .06);
+  --medal-ring: inset 0 0 0 3px var(--medal-shine);
+  --focus-on-brand: 0 0 0 2px var(--brand), 0 0 0 4px var(--on-brand);
+  /* type: families, root size, leading, weights, display numbers */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  --text-root: 100%; --text-axis: 11px; /* chart axis, in SVG units: scales with the chart */
+  --text-display: 2.5rem; --text-display-lg: 3rem;
+  --text-print: 80%; --text-print-handout: 83.333%; /* 12.8px and 13.3px roots: print stays as it was */
+  --leading-body: 1.45; --leading-none: 1; --leading-tight: 1.05; --leading-snug: 1.1; --leading-heading: 1.15;
+  --weight-regular: 400; --weight-medium: 500; --weight-bold: 600;
+  /* lines */
+  --hair: 1px; --border: 1px; --border-print: 1.5px; --border-strong: 2px; --border-chart: 2.5px; --border-rule: 3px; --border-banner-sm: 4px; --border-banner: 6px;
+  --outline: 2px; --outline-inset: -1px; --outline-gap: 2px; --r-xs: 2px;
+  /* layout widths and grid columns */
+  --content-max: 1100px; --live-width: 560px; --auth-width: 380px; --auth-min-height: 80vh;
+  --col-sm: 160px; --col-md: 208px; --col-lg: 280px; /* the only three column widths */
+  --num-width: 5rem; --date-col: 5rem; --note-indent: 5rem; --field-min: 12rem;
+  /* component sizes. --tap-target: anything you can tap is at least this big (44px) */
+  --tap-target: 2.75rem;
+  --stat-button: 64px; --cell-input: 3.2rem; --check-size: 1.1rem; --pts-col: 2.5rem; --res-chip: 1.5rem;
+  --message-line: 1.2em; --ball-size: 1.1em; --ho-num-size: 2.2em; --card-num-size: 1.6em;
+  --icon-paw: 2.4rem; --icon-paw-note: 44px; --icon-paw-banner: 52px; --icon-paw-big: 84px;
+  --record-size: 120px; --record-size-phone: 96px; --medal-size: 30px; --legend-swatch: 16px;
+  --bs-line: 7em; --bs-line-short: 3em; --bs-line-long: 12em; --bs-head: 4.5em; --bs-cell: 4.4em; --bs-cell-print: 4em;
+  --sk-line: .75rem; --sk-title: 1.75rem; --sk-num: 1.5rem; --sk-chart: 12rem; --sk-title-width: 40%; --sk-line-width: 60%;
+  --print-margin: .5in; --skip-hidden: -3rem; --nudge-in: 6px; --lift: -2px;
+  /* style-guide.html only */
+  --guide-swatch: 56px; --guide-label-col: 11rem; --guide-bar: 16px; --guide-corner-w: 96px; --guide-corner-h: 64px; --guide-phone: 400px;
+  /* stacking */
+  --z-toast: 10; --z-skip: 20;
+  /* opacity */
+  --opacity-nav: .85; --opacity-soft: .8; --opacity-mark: .9; --opacity-busy: .6; --opacity-disabled: .5; --opacity-dim: .35;
+  /* motion: one easing, a few durations */
+  --press-scale: .97; --dur-shimmer: 1.2s;
+  --ease: ease-out; --dur-press: .08s; --dur-fast: .15s; --dur-page: .22s; --dur-dot: .3s; --dur-draw: .9s; --delay-dot: .7s;
+}

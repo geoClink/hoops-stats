@@ -228,11 +228,11 @@ function teamSection() {
     <div><div class="no-print chart-pick" id="teamPick">${TEAM_TRACK.filter(canChart).map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
       <div id="teamChart">${teamChart(lines, 'score')}</div></div>
     <div>${imp ? `<h3>Getting better?</h3><p class="muted small">Team average per game in the ${half === 1 ? 'first game vs. the last game' : `first ${half} vs. the last ${half} games`}.</p>
-      <table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRowsHtml(imp)}</tbody></table>`
+      <div class="scroll-x" role="region" tabindex="0" aria-label="Early and late season"><table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRowsHtml(imp)}</tbody></table></div>`
       : '<p class="muted">Early-vs-late comparison shows up after 2 or more games.</p>'}</div>
   </div>
   <h3>Team game by game</h3>
-  <div class="table-wrap"><table class="stats">
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Team game by game"><table class="stats">
     <thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>Score</th><th>FG</th><th>FG%</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th></tr></thead>
     <tbody>${lines.map(l => { const r = result(l.game); return `<tr><td class="left">${fmtDate(l.game.date)}</td><td class="left">${esc(l.game.opponent || 'Opponent')}</td>
       <td>${r ? `<b class="res res-${r}">${r}</b> ${l.game.team_score}–${l.game.opp_score}` : l.score}</td><td>${l.fgm}-${l.fga}</td><td>${pct(l.fgm, l.fga)}</td><td>${shots(l, 'ftm', 'fta')}</td>
@@ -240,10 +240,14 @@ function teamSection() {
   </table></div>`;
 }
 
+// Empty state: what it is, why it's empty, and one thing to do about it (when the viewer can).
+const emptyNote = (what, why, action = '') => `<div class="empty-note"><p><strong>${what}</strong> ${why}</p>${action}</div>`;
+const enterGame = () => isAdmin() ? '<a class="button" href="#/game/new">Enter a game</a>' : '';
+
 // ---------- chart ----------
 function lineChart(values, labels, { height = 180, title = '' } = {}) {
   const w = 640, h = height, pad = { l: 34, r: 26, t: 18, b: 30 };
-  if (!values.length) return '<p class="muted">No games yet.</p>';
+  if (!values.length) return emptyNote('No games yet.', 'The chart fills in once a game has a score.', enterGame());
   const max = Math.max(4, ...values);
   const step = Math.ceil(max / 4);
   const top = step * 4;
@@ -343,7 +347,7 @@ function viewSeason() {
   <div class="tiles">${leaders}</div>
 
   <h2>Player season stats <span class="muted small">— click a player to see their progress</span></h2>
-  <div class="table-wrap"><table class="stats">
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Player season stats"><table class="stats">
     <thead><tr><th class="left">Player</th><th title="Games played">GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>RPG</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th><th>FG%</th><th>3P%</th><th>FT%</th><th title="Games attended">Att.</th><th title="Practices attended">Prac.</th></tr></thead>
     <tbody>${rows.map(({ p, t, a }) => `<tr>
       <td class="left"><a href="#/player/${p.id}">${esc(playerLabel(p))}</a></td><td>${t.gp}</td><td><strong>${t.pts}</strong></td><td>${avg(t.pts, t.gp)}</td>
@@ -361,10 +365,10 @@ function viewSeason() {
     <label class="grow">Playing against <input name="opponent" required placeholder="e.g. Lincoln Elementary"></label>
     <button class="primary">Add to schedule</button>
   </form>` : ''}
-  <div class="games">${upcoming.map(gameRow).join('') || '<p class="muted">No upcoming games on the schedule.</p>'}</div>
+  <div class="games">${upcoming.map(gameRow).join('') || emptyNote('No upcoming games.', isAdmin() ? 'Add one with the form above and it shows here.' : 'Games show here once the coach adds them.')}</div>
 
   <h2>Results</h2>
-  <div class="games">${games.slice().reverse().map(gameRow).join('') || '<p class="muted">No games played yet.</p>'}</div>
+  <div class="games">${games.slice().reverse().map(gameRow).join('') || emptyNote('No games played yet.', 'Each game shows here with its score once it is entered.', enterGame())}</div>
 
   <h2>Practices</h2>
   ${isAdmin() ? `<form id="addPractice" class="inline card">
@@ -376,7 +380,7 @@ function viewSeason() {
     const n = state.data.practice_attendance.filter(a => a.practice_id === pr.id).length;
     return `<a class="game-row" href="#/practice/${pr.id}"><span class="date">${fmtDate(pr.date)}${pr.time ? `<small>${fmtTime(pr.time)}</small>` : ''}</span>
       <span class="opp">Practice</span><span class="score">${n ? `${n} of ${players.length} here` : pr.date > todayStr() ? '<span class="tag">Upcoming</span>' : 'No attendance yet'}</span></a>`;
-  }).join('') || '<p class="muted">No practices yet.</p>'}</div>`;
+  }).join('') || emptyNote('No practices yet.', isAdmin() ? 'Add one with the form above to take attendance.' : 'Practices show here once the coach adds them.')}</div>`;
   bindSeasonPicker();
   const addPr = document.getElementById('addPractice');
   if (addPr) addPr.onsubmit = async e => {
@@ -432,7 +436,7 @@ function viewGame(id) {
       <label>Our score <input type="number" min="0" name="team_score" value="${g.team_score ?? ''}" class="num"></label>
       <label>Their score <input type="number" min="0" name="opp_score" value="${g.opp_score ?? ''}" class="num"></label>
     </div>
-    <div class="table-wrap"><table class="entry">
+    <div class="table-wrap" role="region" tabindex="0" aria-label="Stats for each player"><table class="entry">
       <thead><tr><th class="left">Player</th><th>Here</th><th>Played</th>${STATS.map(([k, s, t]) => `<th title="${t}">${s}</th>`).join('')}<th>PTS</th></tr></thead>
       <tbody>${players.map(p => {
         const l = lineFor(p.id);
@@ -441,8 +445,8 @@ function viewGame(id) {
         const here = att.length ? att.some(a => a.player_id === p.id) : played;
         return `<tr data-pid="${p.id}" class="${played ? '' : 'dnp'}">
           <td class="left">${esc(playerLabel(p))}</td>
-          <td><input type="checkbox" class="here" ${here ? 'checked' : ''} aria-label="${esc(p.name)} was here"></td>
-          <td><input type="checkbox" class="played" ${played ? 'checked' : ''} aria-label="${esc(p.name)} played"></td>
+          <td><label class="tap-box"><input type="checkbox" class="here" ${here ? 'checked' : ''} aria-label="${esc(p.name)} was here"></label></td>
+          <td><label class="tap-box"><input type="checkbox" class="played" ${played ? 'checked' : ''} aria-label="${esc(p.name)} played"></label></td>
           ${STATS.map(([k, s]) => `<td><input type="number" min="0" max="99" inputmode="numeric" data-k="${k}" value="${l ? l[k] : ''}" placeholder="0" aria-label="${esc(p.name)} ${s}"></td>`).join('')}
           <td class="pts-cell">${l ? pts(l) : 0}</td></tr>`;
       }).join('') || `<tr><td colspan="16" class="muted">Add players in Settings first.</td></tr>`}</tbody>
@@ -618,7 +622,7 @@ function viewBoxScore(g, season, players, lineFor) {
   <section class="report-page team-colors">
   <div class="report-title">${pawSvg('ho-paw')}<div><h1>vs ${esc(g.opponent || 'Opponent')}</h1>
     <p>${esc(season.team)} · ${longDate(g.date)}${g.time ? ' · ' + fmtTime(g.time) : ''}${r ? ` · <b class="res res-${r}">${r}</b> ${g.team_score}–${g.opp_score}` : ''}</p></div></div>
-  <div class="table-wrap"><table class="stats">
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Box score"><table class="stats">
     <thead><tr><th class="left">Player</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th></tr></thead>
     <tbody>${players.map(p => {
       const l = lineFor(p.id);
@@ -661,11 +665,11 @@ function playerSection(p, { compact = false } = {}) {
       : `<div class="no-print chart-pick">${TRACK.filter(canChart).map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
          <div id="chartBox">${lineChart(lines.map(l => l.pts), labels, { title: 'Points per game' })}</div>`}</div>
     <div>${imp ? `<h3>Improvement</h3><p class="muted small">Per-game average in the first ${half} vs. the last ${half} games played.</p>
-      <table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRows}</tbody></table>`
+      <div class="scroll-x" role="region" tabindex="0" aria-label="Early and late season"><table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRows}</tbody></table></div>`
       : '<p class="muted">Improvement shows up after 2 or more games.</p>'}</div>
   </div>
   <h3>Game by game</h3>
-  <div class="table-wrap"><table class="stats">
+  <div class="table-wrap" role="region" tabindex="0" aria-label="Game by game"><table class="stats">
     <thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th></tr></thead>
     <tbody>${lines.map(l => `<tr><td class="left">${fmtDate(l.game.date)}</td><td class="left">${esc(l.game.opponent)}</td><td><strong>${l.pts}</strong></td>
       <td>${l.fg2m + l.fg3m}-${l.fg2a + l.fg3a}</td><td>${shots(l, 'fg3m', 'fg3a')}</td><td>${shots(l, 'ftm', 'fta')}</td>
@@ -718,11 +722,11 @@ function viewParentHome() {
           <span class="muted">${avg(t.pts, t.gp)} per game · ${badges(p.id).length} badges</span></a>`;
       }).join('')}</div>`}
   <div class="two-col">
-    <div><h2>Coming up</h2><div class="games">${upcoming.map(g => row(g, '')).join('') || '<p class="muted">Nothing on the schedule.</p>'}</div></div>
+    <div><h2>Coming up</h2><div class="games">${upcoming.map(g => row(g, '')).join('') || emptyNote('Nothing on the schedule.', 'Games show here once the coach adds them.')}</div></div>
     <div><h2>Recent results</h2><div class="games">${recent.map(g => {
       const r = result(g);
       return row(g, r ? `<b class="res res-${r}">${r}</b> ${g.team_score}–${g.opp_score}` : '');
-    }).join('') || '<p class="muted">No games yet.</p>'}</div></div>
+    }).join('') || emptyNote('No games yet.', 'Results show here after each game.')}</div></div>
   </div>`;
   bindSeasonPicker();
 }
@@ -753,11 +757,11 @@ function viewBlankSheet(gameId) {
       <div><b>Date</b> <span class="bs-line">${g ? esc(fmtDate(g.date)) : ''}</span></div>
       <div><b>Game against</b> <span class="bs-line long">${g ? esc(g.opponent) : ''}</span></div>
     </div>
-    <table class="bs-table">
+    <div class="bs-scroll" role="region" tabindex="0" aria-label="Blank stat sheet"><table class="bs-table">
       <thead><tr><th class="bs-name">Player</th>${cols.map(([c, sub]) => `<th><span>${c}</span>${sub ? `<small>${sub}</small>` : ''}</th>`).join('')}</tr></thead>
       <tbody>${players.map((p, i) => `<tr><td class="bs-name">${i + 1}. ${esc(p.name)} <b>#${esc(p.number || '')}</b></td>${cols.map(() => '<td></td>').join('')}</tr>`).join('')}
       ${Array.from({ length: blankRows }, () => `<tr><td class="bs-name"></td>${cols.map(() => '<td></td>').join('')}</tr>`).join('')}</tbody>
-    </table>
+    </table></div>
     <div class="bs-score"><b>Score:</b> ${esc(season.team || 'Us')} <span class="bs-line"></span> vs. <span class="bs-line long">${g ? esc(g.opponent) : ''}</span> <span class="bs-line"></span></div>
     <p class="bs-tip">Tip: a free throw goes in the free-throw columns, not “Score point”. Write a small total beside the marks when you can.</p>
     </div>
@@ -868,7 +872,7 @@ function viewCards(onlyId) {
     <div><h1>Player cards</h1><p class="muted">A “My season” page for ${isParent() ? 'your player' : 'each player'}, ready to print.${isAdmin() ? ' Press Edit wording to write a note just for each player; saved changes show for every coach login.' : ''} <span class="ho-status" role="status"></span></p></div>
     <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<button class="primary" onclick="print()">Print cards</button></div>
   </div>
-  ${players.map(card).join('') || '<p class="muted">No players yet.</p>'}`;
+  ${players.map(card).join('') || emptyNote('No players yet.', 'A card is made for each player on the roster.', isAdmin() ? '<a class="button" href="#/settings">Add players</a>' : '')}`;
   bindHandoutEdits(season, saved);
   bindSeasonPicker();
 }
@@ -994,14 +998,14 @@ function viewReport() {
       <div class="tile"><span class="tile-label">Team rebounds</span><strong>${team.reb}</strong><span class="muted">${avg(team.reb, games.length)} per game</span></div>
     </div>
     <h2>${ed('rh1', saved.rh1 ?? 'Player totals')}</h2>
-    <table class="stats"><thead><tr><th class="left">Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FG%</th><th>FT%</th><th>Games here</th><th>Practices</th></tr></thead>
+    <div class="table-wrap" role="region" tabindex="0" aria-label="Player season totals"><table class="stats"><thead><tr><th class="left">Player</th><th>GP</th><th>PTS</th><th>PPG</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FG%</th><th>FT%</th><th>Games here</th><th>Practices</th></tr></thead>
     <tbody>${rows.map(({ p, t }) => `<tr><td class="left">${esc(playerLabel(p))}</td><td>${t.gp}</td><td><strong>${t.pts}</strong></td><td>${avg(t.pts, t.gp)}</td>
       <td>${num(t, 'reb')}</td><td>${num(t, 'ast')}</td><td>${num(t, 'stl')}</td><td>${num(t, 'blk')}</td><td>${num(t, 'tov')}</td><td>${pct(t.fgm, t.fga)}</td><td>${pct(t.ftm, t.fta)}</td>
-      ${(a => `<td>${attText(a.gHere, a.gTotal)}</td><td>${attText(a.pHere, a.pTotal)}</td>`)(attendance(p.id))}</tr>`).join('')}</tbody></table>
+      ${(a => `<td>${attText(a.gHere, a.gTotal)}</td><td>${attText(a.pHere, a.pTotal)}</td>`)(attendance(p.id))}</tr>`).join('')}</tbody></table></div>
     <h2>${ed('rh2', saved.rh2 ?? 'Results')}</h2>
-    <table class="stats"><thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>Result</th><th>Score</th></tr></thead>
+    <div class="table-wrap" role="region" tabindex="0" aria-label="Every game"><table class="stats"><thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>Result</th><th>Score</th></tr></thead>
     <tbody>${games.map(g => `<tr><td class="left">${fmtDate(g.date)}${g.time ? ' · ' + fmtTime(g.time) : ''}</td><td class="left">${esc(g.opponent)}</td><td>${result(g) || '–'}</td>
-      <td>${g.team_score != null && g.opp_score != null ? `${g.team_score}–${g.opp_score}` : '–'}</td></tr>`).join('')}</tbody></table>
+      <td>${g.team_score != null && g.opp_score != null ? `${g.team_score}–${g.opp_score}` : '–'}</td></tr>`).join('')}</tbody></table></div>
   </section>`}
   ${players.map(p => `<section class="report-page team-colors">
     <div class="report-title">${pawSvg('ho-paw')}<div><h1>${esc(playerLabel(p))}</h1><p>${esc(season.team)} · ${esc(season.name)}</p></div></div>
@@ -1031,10 +1035,10 @@ async function viewSettings() {
     </section>
     <section class="card">
       <h2>Roster</h2>
-      <table class="roster"><tbody>${d.players.map(p => `<tr data-id="${p.id}">
+      <div class="scroll-x" role="region" tabindex="0" aria-label="Roster"><table class="roster"><tbody>${d.players.map(p => `<tr data-id="${p.id}">
         <td><input class="num" value="${esc(p.number)}" data-f="number" aria-label="Jersey number" placeholder="#"></td>
         <td><input value="${esc(p.name)}" data-f="name" aria-label="Name"></td>
-        <td><button type="button" class="link save-p">Save</button> <button type="button" class="link danger del-p">Remove</button></td></tr>`).join('')}</tbody></table>
+        <td><button type="button" class="link save-p">Save</button> <button type="button" class="link danger del-p">Remove</button></td></tr>`).join('')}</tbody></table></div>
       <form id="addPlayer" class="inline">
         <label>#<input name="number" class="num" maxlength="4"></label>
         <label class="grow">New player <input name="name" required placeholder="First and last name"></label>
@@ -1053,12 +1057,12 @@ async function viewSettings() {
     <section class="card">
       <h2>Logins</h2>
       <p class="muted small"><b>Can edit</b>: enters and fixes stats. <b>View only</b>: sees and prints everything. <b>Parent</b>: sees only their own child's stats, badges and attendance.</p>
-      <table class="roster"><tbody>${users.map(u => {
+      <div class="scroll-x" role="region" tabindex="0" aria-label="Logins"><table class="roster"><tbody>${users.map(u => {
         const kids = (u.player_ids || []).map(id => d?.players.find(p => p.id === id)).filter(Boolean);
         return `<tr><td>${esc(u.username)}</td><td>${ROLE_LABEL[u.role] || u.role}${u.role === 'parent' ? `: ${kids.map(k => esc(k.name)).join(', ') || '<span class="muted">no players this season</span>'}` : ''}</td>
         <td>${u.role === 'parent' && d ? `<details class="kids-edit"><summary class="link">Change players</summary>${kidPicker(u.player_ids)}<button type="button" class="save-kids" data-id="${u.id}">Save</button></details>` : ''}
           ${u.username === state.me.username ? '<span class="muted">you</span>' : `<button class="link danger del-u" data-id="${u.id}">Remove</button>`}</td></tr>`;
-      }).join('')}</tbody></table>
+      }).join('')}</tbody></table></div>
       <form id="addUser">
         <div class="inline">
           <label>Username <input name="username" required autocomplete="off"></label>
@@ -1311,15 +1315,20 @@ async function loadSeasons() {
 async function loadSeason() {
   state.data = state.seasonId ? await api(`/seasons/${state.seasonId}`) : null;
 }
+// Shown while the first data loads: the shape of the season page, so nothing jumps when it arrives.
+const skeleton = () => `<div class="skeleton" aria-hidden="true"><div class="sk sk-title"></div><div class="tiles">${
+  '<div class="tile"><div class="sk sk-line"></div><div class="sk sk-num"></div></div>'.repeat(4)}</div><div class="sk sk-chart"></div></div>`;
 async function boot() {
+  if ($app.childElementCount === 0) { $app.innerHTML = skeleton(); $app.setAttribute('aria-busy', 'true'); }
   const r = await api('/me');
   state.me = r.user;
-  if (!state.me) return viewAuth(r.needsSetup);
+  if (!state.me) { $app.removeAttribute('aria-busy'); return viewAuth(r.needsSetup); }
   document.getElementById('demoBar').hidden = !inDemo();
   document.getElementById('who').textContent = inDemo() ? 'Demo' : state.me.username + (state.me.role === 'viewer' ? ' (view only)' : isParent() ? ' (parent)' : '');
   document.querySelector('.topbar nav a[href="#/"]').textContent = isParent() ? 'My player' : 'Season';
   await loadSeasons(); await loadSeason();
-  route();
+  await route();
+  $app.removeAttribute('aria-busy');
 }
 // Route, then play the page's entrance: a quick fade, and big whole numbers counting up.
 async function route() {

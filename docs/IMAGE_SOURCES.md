@@ -55,5 +55,6 @@ A test should fail when an image is added without a row here (added after the sw
 | `e2e/visual.spec.js-snapshots/settings-phone-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
 | `e2e/visual.spec.js-snapshots/style-guide-desktop-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
 | `e2e/visual.spec.js-snapshots/style-guide-phone-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
+| `public/apple-touch-icon.png` | own | Hoops Stats icon: favicon.svg rendered at 180×180 on the page background | 2026-12-22, uncommitted |
 | `public/favicon.svg` | own | Hoops Stats screenshot, icon or link preview | 2026-11-09 a6a797a Fix Vercel deploy, add share image |
 | `public/og.png` | own | Hoops Stats screenshot, icon or link preview | 2026-11-09 a6a797a Fix Vercel deploy, add share image |

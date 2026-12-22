@@ -9,7 +9,8 @@
     "test:a11y": "playwright test e2e/a11y.spec.js",
     "test:browser": "playwright test",
     "test:perf": "playwright test -c playwright.perf.config.mjs",
-    "test:visual": "playwright test e2e/visual.spec.js"
+    "test:visual": "playwright test e2e/visual.spec.js",
+    "test:licences": "node scripts/check-licences.mjs"
   },
   "engines": {
     "node": ">=22"

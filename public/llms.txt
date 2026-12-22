@@ -20,4 +20,5 @@ Volunteer coaches and scorekeepers of youth basketball teams, and the players' f
 
 - [Live demo with a made-up team](https://hoops-stats-hazel.vercel.app/?demo): runs entirely in the browser; nothing is sent to the server.
 - [Privacy](https://hoops-stats-hazel.vercel.app/privacy.html): what is stored, who can see it, and the outside services used (Vercel, Neon, Anthropic).
+- [Accessibility](https://hoops-stats-hazel.vercel.app/accessibility.html): the accessibility standard aimed for (WCAG 2.2 AA), what is tested, known gaps and how to report a problem.
 - [Source code](https://github.com/geoClink/hoops-stats)

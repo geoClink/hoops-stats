@@ -293,7 +293,7 @@ function viewAuth(setup) {
         <button class="primary wide">${setup ? 'Create account' : 'Log in'}</button>
       </form>
       ${setup ? '' : '<p class="demo-cta">Just looking? <button type="button" class="link" id="tryDemo">Try the demo</button> with a made-up team.</p>'}
-      <p class="site-links muted"><a href="/privacy.html">Privacy</a></p>
+      <p class="site-links muted"><a href="/privacy.html">Privacy</a> · <a href="/accessibility.html">Accessibility</a></p>
     </div>
   </section>`;
   document.getElementById('auth').onsubmit = async e => {

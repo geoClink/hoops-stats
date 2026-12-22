@@ -15,5 +15,6 @@ export const PAGES = {
   'box score': '/?demo#/box/9019',
   settings: '/?demo#/settings',
   privacy: '/privacy.html',
+  accessibility: '/accessibility.html',
   'style guide': '/style-guide.html',
 };

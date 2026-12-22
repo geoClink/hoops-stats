@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accessibility · Hoops Stats</title>
+  <meta name="description" content="The accessibility standard Hoops Stats aims for, what is tested, known gaps and how to report a problem.">
+  <link rel="canonical" href="https://hoops-stats-hazel.vercel.app/accessibility.html">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hoops-stats-hazel.vercel.app/accessibility.html">
+  <meta property="og:title" content="Accessibility · Hoops Stats">
+  <meta property="og:description" content="The accessibility standard Hoops Stats aims for, what is tested, known gaps and how to report a problem.">
+  <meta property="og:image" content="https://hoops-stats-hazel.vercel.app/og.png">
+  <meta property="og:image:alt" content="Hoops Stats: a player's points-per-game chart trending up">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://hoops-stats-hazel.vercel.app/og.png">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/tokens.css?v=2">
+  <link rel="stylesheet" href="/styles.css?v=17">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "WebPage", "name": "Accessibility · Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/accessibility.html",
+   "isPartOf": {"@type": "WebSite", "name": "Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main" class="prose" tabindex="-1">
+    <p><a class="back" href="/">← Hoops Stats</a></p>
+    <h1>Accessibility</h1>
+    <p class="muted">Last reviewed December 2026.</p>
+    <p>I want Hoops Stats to work for everyone, including people who use a keyboard instead of a mouse, a screen reader, zoom or larger text. This covers every screen of the site, including the demo team.</p>
+
+    <h2>The standard I aim for</h2>
+    <p>I aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. This page says what has been tested so far and where I know there are gaps. It is not a claim that every page meets the standard.</p>
+
+    <h2>What is tested, and how</h2>
+    <ul>
+      <li><strong>Automated checks.</strong> The pages are checked with axe, an accessibility testing tool, against the WCAG 2.2 A and AA rules, at phone and desktop sizes, in light and dark mode.</li>
+      <li><strong>Contrast and touch.</strong> Text meets the 4.5:1 contrast rule, and buttons and links are at least 44 by 44 pixels on touch screens.</li>
+      <li><strong>Keyboard.</strong> A test goes through the pages with Tab, Shift+Tab, Enter, Space and Escape: focus is always visible, the order makes sense and nothing traps the keyboard.</li>
+      <li><strong>Large text.</strong> Pages are checked with text at 200% size and on a narrow 320-pixel screen, so text and buttons are not cut off.</li>
+      <li><strong>Screen-reader basics.</strong> The automated checks include what a screen reader relies on: the page language, and a name for every link, button, image and form field.</li>
+      <li><strong>By hand.</strong> A run-through with VoiceOver, the screen reader on iPhone and Mac, is a manual check. It has not been done yet.</li>
+    </ul>
+
+    <h2>Known gaps</h2>
+    <ul>
+      <li>No full VoiceOver run-through yet, so some problems a real screen-reader user would meet may not be found by the tests above.</li>
+
+    </ul>
+
+    <h2>Report a problem</h2>
+    <p>If something on this site is hard to use, please tell me: ask your team's coach, who can pass it on to me. Say which page you were on and what happened. I will reply within 5 working days.</p>
+  </main>
+</body>
+</html>

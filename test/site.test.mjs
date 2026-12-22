@@ -118,6 +118,7 @@ test('ai search: llms.txt, sitemap and robots.txt let AI search read the public 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const SERVICES = {
   Vercel: fs.existsSync(path.join(ROOT, 'vercel.json')), // hosting + server functions
+  Sentry: fs.existsSync(path.join(ROOT, 'public/error-report.js')), // error reports from the browser (check 27)
   Neon: Boolean(pkg.dependencies.pg), // the Postgres database on Vercel (README: Storage → Neon)
   Anthropic: Boolean(pkg.dependencies['@anthropic-ai/sdk']), // reads stat sheet photos
 };

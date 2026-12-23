@@ -16,12 +16,12 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.8.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "pg": "^8.13.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@electric-sql/pglite": "^0.3.0",
-    "@playwright/test": "^1.66.0"
+    "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "^1.66.1"
   }
 }

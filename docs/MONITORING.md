@@ -8,3 +8,6 @@ UptimeRobot (free, 5-minute checks, alerts by email to George):
 
 Errors: the browser reporter (`public/error-report.js`) sends errors to Sentry (project hoops-stats), which emails
 George on any new error; see the privacy page. Server functions log to Vercel only.
+
+`test/monitoring.test.mjs` (part of `npm test`) reads the two keywords above and fails if the home page HTML or the
+signed-out `/api/me` answer stops containing them, so a monitor can't go silently wrong after a change.

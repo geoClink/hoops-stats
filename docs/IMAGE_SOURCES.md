@@ -47,6 +47,8 @@ A test should fail when an image is added without a row here (added after the sw
 | `e2e/visual.spec.js-snapshots/print-phone-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
 | `e2e/visual.spec.js-snapshots/privacy-desktop-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
 | `e2e/visual.spec.js-snapshots/privacy-phone-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
+| `e2e/visual.spec.js-snapshots/accessibility-desktop-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-22 accessibility statement page |
+| `e2e/visual.spec.js-snapshots/accessibility-phone-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-22 accessibility statement page |
 | `e2e/visual.spec.js-snapshots/report-desktop-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
 | `e2e/visual.spec.js-snapshots/report-phone-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |
 | `e2e/visual.spec.js-snapshots/season-desktop-darwin.png` | own | Test snapshot of George's own site (not shipped) | 2026-12-21 3601c74 Standards: copy, SEO, error/offline, keyboard, privacy page + headers, |

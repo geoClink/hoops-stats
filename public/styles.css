@@ -8,7 +8,7 @@ body { margin: 0; }
 a { color: var(--accent-strong); }
 h1 { font-size: var(--text-xl); margin: var(--space-1) 0; }
 h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
-h3 { font-size: var(--text-md); margin: var(--space-4) 0 var(--space-1); }
+h3, h2.h3 { font-size: var(--text-md); margin: var(--space-4) 0 var(--space-1); }
 .muted { color: var(--muted); }
 .small { font-size: var(--text-sm); font-weight: var(--weight-regular); }
 [hidden] { display: none !important; }
@@ -23,7 +23,7 @@ h3 { font-size: var(--text-md); margin: var(--space-4) 0 var(--space-1); }
 .topbar .logout { padding: var(--space-1) var(--space-3); border-radius: var(--r-sm); border-color: var(--on-brand-line); background: transparent; color: var(--on-brand); white-space: nowrap; }
 .topbar .logout:hover { background: var(--on-brand-wash); border-color: var(--on-brand-line-strong); }
 .brand { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-bold); font-size: var(--text-md); }
-.brand.big { font-size: var(--text-xl); color: var(--brand); justify-content: center; }
+.brand.big { font-size: var(--text-xl); color: var(--brand); justify-content: center; margin: 0; }
 .ball { width: var(--ball-size); height: var(--ball-size); border-radius: 50%; background: var(--ball); position: relative; display: inline-block; flex: none;
   background-image: linear-gradient(transparent 46%, var(--ball-line) 46% 54%, transparent 54%), linear-gradient(90deg, transparent 46%, var(--ball-line) 46% 54%, transparent 54%); }
 
@@ -159,7 +159,7 @@ tr.dnp td { color: var(--muted); }
 .report-page { background: var(--card); border: var(--border) solid var(--line); border-radius: var(--radius); padding: var(--space-5); margin-bottom: var(--space-5); }
 .report-title { display: flex; align-items: center; gap: var(--space-4); border-bottom: var(--border-rule) solid var(--accent); padding-bottom: var(--space-3); margin-bottom: var(--space-4); }
 .report-title .ball { font-size: var(--text-2xl); }
-.report-title h1 { margin: 0; }
+.report-title :is(h1, h2) { font-size: var(--text-xl); margin: 0; }
 .report-title p { margin: 0; color: var(--muted); }
 
 /* Handout and player cards wear the team's colors (Benzie Central Huskies: red and white), not the app's. */
@@ -175,7 +175,7 @@ tr.dnp td { color: var(--muted); }
 .ho-editing .handout-edit { outline: var(--outline) dashed var(--accent); outline-offset: var(--outline-gap); border-radius: var(--r-xs); cursor: text; }
 .ho-editing .handout-edit:focus { outline-style: solid; }
 .ho-banner { position: relative; background: var(--brand); color: var(--on-brand); padding: var(--space-5) var(--space-6); border-bottom: var(--border-banner) solid var(--accent); }
-.ho-banner h1 { font-size: var(--text-2xl); line-height: var(--leading-heading); margin: 0; max-width: 80%; }
+.ho-banner h2 { font-size: var(--text-2xl); line-height: var(--leading-heading); margin: 0; max-width: 80%; }
 .ho-kicker { margin: 0 0 var(--space-1); color: var(--on-brand-muted); font-weight: var(--weight-bold); }
 .ho-paw { fill: var(--accent); }
 .ho-paw-big { position: absolute; right: var(--space-5); top: 50%; width: var(--icon-paw-big); height: var(--icon-paw-big); transform: translateY(-50%) rotate(-15deg); opacity: var(--opacity-mark); }
@@ -193,7 +193,7 @@ tr.dnp td { color: var(--muted); }
 .ho-cheer { background: var(--surface-2); border: var(--border-strong) solid var(--line); border-radius: var(--r-lg); padding: var(--space-4); text-align: center; break-inside: avoid; }
 .ho-cheer strong { display: block; font-size: var(--text-display); line-height: var(--leading-snug); color: var(--accent-strong); }
 .ho-cheer span { font-weight: var(--weight-bold); }
-.handout h1, .ho-h, .ho-big strong, .ho-cheer strong, .ho-games strong, .ho-highlights strong, .ho-num { font-family: var(--font-numbers); }
+.handout .ho-banner h2, .ho-h, .ho-big strong, .ho-cheer strong, .ho-games strong, .ho-highlights strong, .ho-num { font-family: var(--font-numbers); }
 .ho-highlights { display: flex; justify-content: center; gap: var(--space-3); margin: var(--space-4) var(--space-5) 0; }
 .ho-highlights > div { flex: 0 1 var(--col-lg); display: flex; flex-direction: column; align-items: center; padding: var(--space-3); border-radius: var(--r-lg); background: var(--brand); color: var(--on-brand); }
 .ho-highlights span { font-weight: var(--weight-bold); color: var(--on-brand-muted); }
@@ -217,13 +217,13 @@ tr.dnp td { color: var(--muted); }
   .ho-roster { grid-template-columns: repeat(2, 1fr); }
   .ho-big { width: var(--record-size-phone); height: var(--record-size-phone); }
   .ho-paw-big { display: none; }
-  .ho-banner h1 { max-width: none; }
+  .ho-banner h2 { max-width: none; }
 }
 
 /* blank paper stat sheet. Grid lines stay black so the photo reader sees them. */
 .blank-sheet { padding: 0; overflow: hidden; }
 .bs-banner { padding: var(--space-3) var(--space-5); border-bottom-width: var(--border-banner-sm); }
-.bs-banner h1 { font-size: var(--text-xl); }
+.bs-banner h2 { font-size: var(--text-xl); }
 .bs-banner .ho-paw-big { width: var(--icon-paw-banner); height: var(--icon-paw-banner); }
 .bs-body { padding: var(--space-4) var(--space-5) var(--space-5); }
 .bs-table thead th { background: var(--brand); color: var(--on-brand); }

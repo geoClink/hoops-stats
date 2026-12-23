@@ -284,7 +284,7 @@ function viewAuth(setup) {
   $app.innerHTML = `
   <section class="auth">
     <div class="auth-card">
-      <div class="brand big"><span class="ball" aria-hidden="true"></span>Hoops Stats</div>
+      <h1 class="brand big"><span class="ball" aria-hidden="true"></span>Hoops Stats</h1>
       <p class="muted">${setup ? 'First time here. Create the main (admin) account — you\'ll use it to enter stats.' : 'Log in to see the team\'s stats.'}</p>
       <form id="auth">
         <label>Username <input name="username" autocomplete="username" required></label>
@@ -645,7 +645,9 @@ function viewBoxScore(g, season, players, lineFor) {
   ${!isParent() && sheetsFor(g.id).length ? `<section class="no-print"><h2>Paper sheet</h2>${sheetGallery(sheetsFor(g.id))}</section>` : ''}`;
 }
 
-function playerSection(p, { compact = false } = {}) {
+function playerSection(p, { compact = false, top = false } = {}) {
+  // On a player's own page the section headings sit under the h1, so they are h2 (styled as h3).
+  const hd = (t) => top ? `<h2 class="h3">${t}</h2>` : `<h3>${t}</h3>`;
   const lines = playerLines(p.id);
   const t = totals(lines);
   const imp = improvement(lines);
@@ -664,17 +666,17 @@ function playerSection(p, { compact = false } = {}) {
     <div class="tile"><span class="tile-label">Shooting</span><strong>${pct(t.fgm, t.fga)}</strong><span class="muted">FT ${pct(t.ftm, t.fta)}</span></div>
     <div class="tile"><span class="tile-label">Attendance</span><strong>${attText(att.gHere, att.gTotal)}</strong><span class="muted">games · ${attText(att.pHere, att.pTotal)} practices</span></div>
   </div>
-  <h3>Badges</h3>
+  ${hd('Badges')}
   ${badgeList(p.id, compact ? 8 : 0)}
   <div class="two-col">
     <div>${compact ? lineChart(lines.map(l => l.pts), labels, { title: 'Points per game', height: 160 })
       : `<div class="no-print chart-pick">${TRACK.filter(canChart).map(([k, l], i) => `<button type="button" class="chip ${i ? '' : 'on'}" aria-pressed="${!i}" data-k="${k}">${l}</button>`).join('')}</div>
          <div id="chartBox">${lineChart(lines.map(l => l.pts), labels, { title: 'Points per game' })}</div>`}</div>
-    <div>${imp ? `<h3>Improvement</h3><p class="muted small">Per-game average in the first ${half} vs. the last ${half} games played.</p>
+    <div>${imp ? `${hd('Improvement')}<p class="muted small">Per-game average in the first ${half} vs. the last ${half} games played.</p>
       <div class="scroll-x" role="region" tabindex="0" aria-label="Early and late season"><table class="stats imp"><thead><tr><th class="left"></th><th>Early</th><th>Late</th><th></th></tr></thead><tbody>${impRows}</tbody></table></div>`
       : '<p class="muted">Improvement shows up after 2 or more games.</p>'}</div>
   </div>
-  <h3>Game by game</h3>
+  ${hd('Game by game')}
   <div class="table-wrap" role="region" tabindex="0" aria-label="Game by game"><table class="stats">
     <thead><tr><th class="left">Date</th><th class="left">Opponent</th><th>PTS</th><th>FG</th><th>3PT</th><th>FT</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th></tr></thead>
     <tbody>${lines.map(l => `<tr><td class="left">${fmtDate(l.game.date)}</td><td class="left">${esc(l.game.opponent)}</td><td><strong>${l.pts}</strong></td>
@@ -694,7 +696,7 @@ function viewPlayer(id) {
   <div class="page-head">
     <div><a href="#/" class="back no-print">← Season</a><h1>${esc(playerLabel(p))}</h1><p class="muted">${esc(state.data.season.team)} · ${esc(state.data.season.name)}</p></div>
     <div class="actions no-print"><button data-print>Print</button></div>
-  </div>${playerSection(p)}`;
+  </div>${playerSection(p, { top: true })}`;
   const lines = playerLines(p.id), labels = lines.map(l => fmtDate(l.game.date));
   $app.querySelectorAll('.chip').forEach(b => b.onclick = () => {
     $app.querySelectorAll('.chip').forEach(x => setOn(x, x === b));
@@ -755,7 +757,7 @@ function viewBlankSheet(gameId) {
     <header class="ho-banner bs-banner">
       ${pawSvg('ho-paw ho-paw-big')}
       <p class="ho-kicker">${esc(season.team || 'Our team')} · ${esc(season.name || '')}</p>
-      <h1>Game stat sheet</h1>
+      <h2>Game stat sheet</h2>
     </header>
     <div class="bs-body">
     <div class="bs-head">
@@ -862,7 +864,7 @@ function viewCards(onlyId) {
       <header class="ho-banner">
         ${pawSvg('ho-paw ho-paw-big')}
         <p class="ho-kicker">My season · ${esc(title)}</p>
-        <h1 class="card-name">${p.number !== '' ? `<span class="ho-num card-num">${esc(p.number)}</span>` : ''}${esc(p.name)}</h1>
+        <h2 class="card-name">${p.number !== '' ? `<span class="ho-num card-num">${esc(p.number)}</span>` : ''}${esc(p.name)}</h2>
       </header>
       <h2 class="ho-h">What I did this season</h2>
       <div class="ho-cheers">${cheers.map(([v, label]) => `<div class="ho-cheer"><strong>${v}</strong><span>${label}</span></div>`).join('')}</div>
@@ -925,7 +927,7 @@ function viewHandout() {
     <header class="ho-banner">
       ${paw('ho-paw ho-paw-big')}
       <p class="ho-kicker">Season recap</p>
-      <h1>${ed('title', title)}</h1>
+      <h2>${ed('title', title)}</h2>
     </header>
     <div class="ho-record">
       <div class="ho-big ho-win"><strong>${ed('w', saved.w ?? rec.W)}</strong><span>Wins</span></div>
@@ -997,7 +999,7 @@ function viewReport() {
     <div class="actions">${seasonPicker()}${isParent() ? '' : '<a class="button" href="#/handout">Team handout</a>'}<a class="button" href="#/cards">${isParent() ? 'My season card' : 'Player cards'}</a><button class="primary" data-print>Print report</button></div>
   </div>
   ${isParent() ? '' : `<section class="report-page team-colors">
-    <div class="report-title">${pawSvg('ho-paw')}<div><h1>${ed('rt', saved.rt ?? (season.team || 'Our team'))}</h1><p>${ed('rs', saved.rs ?? `${season.name}${/season$/i.test(season.name.trim()) ? '' : ' season'} report`)}</p></div></div>
+    <div class="report-title">${pawSvg('ho-paw')}<div><h2>${ed('rt', saved.rt ?? (season.team || 'Our team'))}</h2><p>${ed('rs', saved.rs ?? `${season.name}${/season$/i.test(season.name.trim()) ? '' : ' season'} report`)}</p></div></div>
     <div class="tiles">
       <div class="tile"><span class="tile-label">Games</span><strong>${games.length}</strong></div>
       <div class="tile"><span class="tile-label">Record</span><strong>${rec.W}-${rec.L}${rec.T ? '-' + rec.T : ''}</strong></div>
@@ -1015,7 +1017,7 @@ function viewReport() {
       <td>${g.team_score != null && g.opp_score != null ? `${g.team_score}–${g.opp_score}` : '–'}</td></tr>`).join('')}</tbody></table></div>
   </section>`}
   ${players.map(p => `<section class="report-page team-colors">
-    <div class="report-title">${pawSvg('ho-paw')}<div><h1>${esc(playerLabel(p))}</h1><p>${esc(season.team)} · ${esc(season.name)}</p></div></div>
+    <div class="report-title">${pawSvg('ho-paw')}<div><h2>${esc(playerLabel(p))}</h2><p>${esc(season.team)} · ${esc(season.name)}</p></div></div>
     ${playerSection(p, { compact: true })}</section>`).join('')}`;
   bindHandoutEdits(season, saved);
   bindSeasonPicker();

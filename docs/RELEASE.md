@@ -3,7 +3,7 @@
 Pushing to `main` deploys the site on Vercel. Before a push:
 
 1. `npm test` (unit, copy, SEO, AI search, privacy list, secrets, headers, access, release versions) and
-   `npm run test:browser` (accessibility, states, large text, keyboard, error/offline, third parties, visual) pass.
+   `npm run test:browser` (accessibility, screen-reader structure, states, large text, keyboard, error/offline, third parties, visual) pass.
    `npm run test:perf` for speed budgets when the page code changed.
 2. Every changed CSS/JS file has a new `?v=` where it is loaded (checked by `npm test`).
 3. Visual changes on purpose: update baselines with `npx playwright test e2e/visual.spec.js --update-snapshots`

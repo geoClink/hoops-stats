@@ -21,6 +21,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit firefox
       # Visual baselines are recorded on a Mac, so they run locally (npm run test:visual), not here.
       - run: npx playwright test --grep-invert @visual

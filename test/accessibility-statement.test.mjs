@@ -32,6 +32,10 @@ test('the accessibility statement exists and says the right things', () => {
   assert.ok(!/fully (compliant|accessible)|100% accessible|guarantee/i.test(t), 'no claim of full compliance');
 });
 
+test('the accessibility and privacy pages say how to reach us, not only through a coach', () => {
+  for (const p of [PAGE, 'public/privacy.html']) assert.match(readFileSync(join(root, p), 'utf8'), /href="mailto:[^"@]+@[^"]+"/, p);
+});
+
 test('every page that links to the privacy page also links to the accessibility statement', () => {
   const pages = DIRS.flatMap(htmlFiles);
   let checked = 0;

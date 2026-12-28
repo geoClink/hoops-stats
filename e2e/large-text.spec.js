@@ -7,7 +7,7 @@ for (const [name, path] of Object.entries(PAGES)) {
   test(`${name} reflows at 200% text on a 320px window`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(path, { waitUntil: 'networkidle' });
-    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '200%', 'important')); // a <style> tag would be blocked by the site's policy
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect(over).toBeLessThanOrEqual(1);
   });

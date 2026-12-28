@@ -24,6 +24,7 @@ for (const [name, path] of Object.entries(PAGES)) {
     const res = await page.goto(path, { waitUntil: 'networkidle' });
     const h = res.headers();
     expect(h['content-security-policy']).toContain("script-src 'self'");
+    expect(h['content-security-policy'], 'inline scripts and styles stay blocked').not.toContain('unsafe-inline');
     expect(h['x-content-type-options']).toBe('nosniff');
     expect(h['referrer-policy']).toBeTruthy();
     expect(h['strict-transport-security']).toContain('max-age=');

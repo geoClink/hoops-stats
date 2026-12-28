@@ -10,28 +10,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/tokens.css?v=2">
   <link rel="stylesheet" href="/styles.css?v=18">
-  <style>
-    /* Only the guide's own layout. Everything shown comes from styles.css. */
-    main > section { margin-top: var(--space-7); scroll-margin-top: var(--space-4); }
-    main > section > h2 { font-size: var(--text-xl); margin: 0 0 var(--space-1); }
-    main > section > p { max-width: 65ch; margin: 0 0 var(--space-4); }
-    h3 { margin: var(--space-5) 0 var(--space-2); }
-    code { font-size: var(--text-xs); overflow-wrap: anywhere; }
-    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--col-sm), 1fr)); gap: var(--space-3); }
-    .swatch { background: var(--card); border: var(--border) solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: var(--text-xs); }
-    .swatch i { display: block; height: var(--guide-swatch); border-bottom: var(--border) solid var(--line); }
-    .swatch div { padding: var(--space-2) var(--space-3) var(--space-3); }
-    .swatch span { display: block; color: var(--muted); }
-    .spec { display: grid; grid-template-columns: var(--guide-label-col) 1fr; gap: var(--space-4); align-items: center; padding: var(--space-2) 0; border-bottom: var(--border) solid var(--line); }
-    .spec small { display: block; color: var(--muted); font-size: var(--text-xs); }
-    .spec .bar { height: var(--guide-bar); background: var(--brand); }
-    .corners { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-    .corners i { display: block; width: var(--guide-corner-w); height: var(--guide-corner-h); background: var(--card); border: var(--border-strong) solid var(--brand); margin-bottom: var(--space-1); }
-    .contrast td:first-child span { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--r-sm); }
-    .phone { max-width: var(--guide-phone); }
-    .toast.still { position: static; display: inline-block; transform: none; }
-    @media (max-width: 600px) { .spec { grid-template-columns: 1fr; gap: var(--space-1); } .topbar nav { flex-wrap: wrap; } }
-  </style>
+  <link rel="stylesheet" href="/style-guide.css?v=1">
 </head>
 <body>
   <a class="skip" href="#guide">Skip to content</a>
@@ -164,6 +143,6 @@
     </section>
   </main>
   <script src="/error-report.js"></script>
-  <script src="/style-guide.js?v=1"></script>
+  <script src="/style-guide.js?v=2"></script>
 </body>
 </html>

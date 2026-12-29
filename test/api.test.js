@@ -130,6 +130,23 @@ test('the team handout note is saved with the season, and only coaches can chang
   assert.equal((await call('PUT', `/seasons/${seasonId}/handout`, { note: 'x' }, viewer)).status, 403);
 });
 
+test('deleting a season removes everything in it and leaves other seasons alone', async () => {
+  const id = ok(await call('POST', '/seasons', { name: 'Old', team: 'Hawks' }, admin)).id;
+  const kid = ok(await call('POST', '/players', { season_id: id, name: 'Robin', number: '7' }, admin)).id;
+  const game = ok(await call('POST', '/games', { season_id: id, date: '2026-02-01', opponent: 'Bears' }, admin)).id;
+  ok(await call('POST', '/users', { username: 'robin-dad', password: 'longpassword', role: 'parent', player_ids: [kid] }, admin));
+  const parent = (await call('POST', '/login', { username: 'robin-dad', password: 'longpassword' })).cookie;
+  const before = ok(await call('GET', `/seasons/${seasonId}`, undefined, admin));
+  ok(await call('DELETE', `/seasons/${id}`, undefined, admin));
+  assert.equal((await call('GET', `/seasons/${id}`, undefined, admin)).status, 404);
+  assert.notEqual((await call('PUT', `/games/${game}/stats`, { stats: [] }, admin)).status, 200);
+  assert.deepEqual(ok(await call('GET', '/seasons', undefined, parent)), [], 'the parent login is left with nothing to see');
+  assert.deepEqual(ok(await call('GET', `/seasons/${seasonId}`, undefined, admin)), before);
+  const u = ok(await call('GET', '/users', undefined, admin)).find(x => x.username === 'robin-dad');
+  assert.deepEqual(u.player_ids || [], []);
+  ok(await call('DELETE', `/users/${u.id}`, undefined, admin));
+});
+
 test('logging out ends the session', async () => {
   const r = await call('POST', '/login', { username: 'coach', password: 'longpassword' });
   ok(await call('POST', '/logout', undefined, r.cookie));

@@ -1027,6 +1027,31 @@ function kidPicker(selected) {
   return `<div class="kid-pick">${state.data.players.map(p => `<label class="check"><input type="checkbox" class="kid-box" value="${p.id}" ${selected.includes(p.id) ? 'checked' : ''}> ${esc(playerLabel(p))}</label>`).join('')}</div>`;
 }
 
+// Parent logins that would be left with nobody to follow once this season is gone.
+const seasonParents = (users, d) => users.filter(u => u.role === 'parent' && u.player_ids?.length
+  && u.player_ids.every(id => d.players.some(p => p.id === id)));
+
+// Live entry keeps its taps on this device until the game is saved, so those go too.
+const clearSeasonFromDevice = d => {
+  d.games.forEach(g => localStorage.removeItem('hoops-live-' + g.id));
+  localStorage.removeItem('handout:' + d.season.id);
+};
+
+// Deleting a season can't be undone, so the coach sees what goes and types the season's name.
+function deleteSeasonCard(d, parents) {
+  const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+  return `<section class="card" id="deleteSeason">
+      <h2>Delete this season</h2>
+      <p>This removes ${esc(d.season.name)} for good: ${count(d.players.length, 'player')}, ${count(d.games.length, 'game')} with all their stats, ${count(d.practices.length, 'practice')} and ${count((d.sheets || []).length, 'sheet photo')}. It can't be undone.</p>
+      <p class="muted small">Families may want the numbers first: <a href="#/report">open the year-end report</a> and save it as a PDF.</p>
+      <form id="seasonDelete" class="inline">
+        <label class="grow">Type "${esc(d.season.name)}" to confirm <input name="confirm" required autocomplete="off"></label>
+        ${parents.length ? `<label class="check"><input type="checkbox" name="parents"> Also remove ${count(parents.length, 'parent login')} for these players</label>` : ''}
+        <button class="danger">Delete season</button>
+      </form>
+    </section>`;
+}
+
 async function viewSettings() {
   const d = state.data;
   const users = isAdmin() ? await api('/users') : [];
@@ -1082,6 +1107,7 @@ async function viewSettings() {
         <div id="kidPick" hidden><p class="muted small">Which player(s) is this parent's child?</p>${d ? kidPicker([]) : ''}</div>
       </form>
     </section>
+    ${d ? deleteSeasonCard(d, seasonParents(users, d)) : ''}
   </div>` : ''}
   <section class="card">
     <h2>Change my password</h2>
@@ -1100,6 +1126,15 @@ async function viewSettings() {
   on('newSeason', async f => {
     const r = await api('/seasons', { method: 'POST', body: { ...f, copyPlayersFrom: f.copy ? state.seasonId : null } });
     state.seasonId = r.id; localStorage.seasonId = r.id; await refresh('Season created');
+  });
+  on('seasonDelete', async f => {
+    const same = v => v.trim().toLowerCase();
+    if (same(f.confirm) !== same(d.season.name)) throw new Error(`Type "${d.season.name}" to delete this season`);
+    const parents = f.parents ? seasonParents(users, d) : [];
+    await api(`/seasons/${d.season.id}`, { method: 'DELETE' });
+    for (const u of parents) await api(`/users/${u.id}`, { method: 'DELETE' });
+    clearSeasonFromDevice(d);
+    await refresh('Season deleted');
   });
   const pickedKids = el => [...el.querySelectorAll('.kid-box:checked')].map(c => Number(c.value));
   const roleSel = document.getElementById('roleSel');

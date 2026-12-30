@@ -63,7 +63,7 @@ Then open http://localhost:3000. With no settings it uses a built-in database sa
 8. Click a player to see game-by-game stats, a progress chart with trend line, early-vs-late season improvement, attendance, and badges (first basket, season highs, 50 points this season…).
 9. **Year-end report** → Print → "Save as PDF": a team summary page plus one page per player.
 
-Each game also has a printable box score. Next season: Settings → Start a new season (can copy the roster).
+Each game also has a printable box score. Next season: Settings → Start a new season (can copy the roster). When a season's stats are no longer needed: Settings → Delete this season (type its name to confirm; it can also remove that season's parent logins).
 
 ## How it's built
 

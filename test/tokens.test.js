@@ -37,7 +37,7 @@ test('no raw design values outside public/tokens.css', () => {
     const css = cssOf(name, fs.readFileSync(path.join(PUBLIC, name), 'utf8'))
       .replace(/\/\*[\s\S]*?\*\//g, '');
     css.split('\n').forEach((line) => {
-      if (/@media/.test(line)) return;
+      if (/@(media|container)/.test(line)) return; // neither can read a token
       for (const [kind, re] of RAW) for (const m of line.matchAll(re)) hits.push(`${name}: ${kind} "${m[0].slice(-40)}" in: ${line.trim().slice(0, 90)}`);
     });
   }

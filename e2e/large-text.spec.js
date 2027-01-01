@@ -8,9 +8,13 @@ import { faintWords } from './wordContrast.js';
 // A <style> tag would be blocked by the site's policy, so the size is set on the page itself
 const textSize = (page, size) => page.evaluate((s) => document.documentElement.style.setProperty('font-size', `${s}%`, 'important'), size);
 
-for (const [name, path] of Object.entries(PAGES)) {
-  test(`${name} rearranges with doubled text`, async ({ page }) => {
+// Android and Windows phones use wider letters than this Mac, so every page is checked with a wide font too
+const wideFont = (page) => page.evaluate(() => { for (const f of ['--font-body', '--font-numbers']) document.documentElement.style.setProperty(f, 'Verdana, "DejaVu Sans", sans-serif'); });
+
+for (const [name, path] of Object.entries(PAGES)) for (const font of ['own font', 'wide font']) {
+  test(`${name} rearranges with doubled text, ${font}`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'networkidle' });
+    if (font === 'wide font') await wideFont(page);
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await textSize(page, 100);

@@ -396,7 +396,7 @@ input, select, textarea, .bs-line, label { max-width: 100%; }
 /* Large text on phones: the three menu links share one row instead of leaving one on its own */
 @media (max-width: 600px) { .topbar nav { container-type: inline-size; } }
 @container (width < 15rem) { .topbar nav a { flex: 1 1 auto; justify-content: center; padding-inline: 1.5vw; font-size: min(1em, 7.2vw); } }
-@media (max-width: 600px) { .topbar .brand { font-size: min(var(--text-md), 7vw); } .topbar .logout { font-size: min(var(--text-sm), 6.6vw); } }
+@media (max-width: 600px) { .topbar .brand { font-size: min(var(--text-md), 6.2vw); } .topbar .logout { font-size: min(var(--text-sm), 5.8vw); } }
 .two-col > *, .auth > *, .auth-card form > *, .cards > *, .page-head > *, .report-title > * { min-width: 0; }
 .scroll-x { overflow-x: auto; }
 .game-row > :first-child { flex: 0 0 var(--date-col); }
@@ -424,5 +424,6 @@ input, select, textarea, .bs-line, label { max-width: 100%; }
 }
 @container (width < 40rem) {
   .bs-table { min-width: var(--col-sheet); }
+  .bs-table .bs-name { width: 17%; } /* a shorter name column leaves room for the longest stat name in any font */
 }
-@media print { .bs-table { min-width: 0; } } /* paper shows the whole sheet */
+@media print { .bs-table { min-width: 0; } .bs-table .bs-name { width: 24%; } } /* paper shows the whole sheet */

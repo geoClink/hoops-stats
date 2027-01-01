@@ -24,7 +24,7 @@
      12 / 14 / 15 body / 18 / 20 tile number / 24 / 30 scoreboard, display 40 and 48 for printout numbers */
   --text-xs: .75rem; --text-sm: .875rem; --text-md: .9375rem; --text-lg: 1.125rem; --text-stat: 1.25rem; --text-xl: 1.5rem; --text-2xl: 1.875rem;
   /* spacing on a 4px grid: every margin, padding and gap uses one of these */
-  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem; --space-7: 4rem; /* 4 8 12 16 24 32 64px */
+  --space-1: .25rem; --space-2: .5rem; --space-3: min(.75rem, 3.75vw); --space-4: min(1rem, 5vw); --space-5: min(1.5rem, 7.5vw); --space-6: min(2rem, 10vw); --space-7: min(4rem, 20vw); /* 4 8 12 16 24 32 64px */ /* the vw half keeps gaps from growing past a phone's width when the reader doubles the text */
   /* corners */
   --r-sm: 6px; --r-md: 8px; --radius: 10px; --r-lg: 14px; --r-pill: 999px;
   --focus: 0 0 0 3px var(--card), 0 0 0 5px var(--accent-strong);
@@ -42,7 +42,7 @@
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-numbers: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
   --text-root: 100%; --text-axis: 11px; /* chart axis, in SVG units: scales with the chart */
-  --text-display: 2.5rem; --text-display-lg: 3rem;
+  --text-display: min(2.5rem, 12.5vw); --text-display-lg: min(3rem, 15vw); --text-title-sheet: min(1.5rem, 8.5vw);
   --text-print: 80%; --text-print-handout: 83.333%; /* 12.8px and 13.3px roots: print stays as it was */
   --leading-body: 1.45; --leading-none: 1; --leading-tight: 1.05; --leading-snug: 1.1; --leading-heading: 1.15;
   --weight-regular: 400; --weight-medium: 500; --weight-bold: 600;
@@ -51,14 +51,15 @@
   --outline: 2px; --outline-inset: -1px; --outline-gap: 2px; --r-xs: 2px;
   /* layout widths and grid columns */
   --content-max: 1100px; --live-width: 560px; --auth-width: 380px; --auth-min-height: 80vh; --read-max: 65ch; /* privacy page reading width */
-  --col-sm: 160px; --col-md: 208px; --col-lg: 280px; /* the only three column widths */
-  --num-width: 5rem; --date-col: 5rem; --note-indent: 5rem; --field-min: 12rem;
+  --col-sheet: 54rem;
+  --col-sm: min(100%, 10rem); --col-md: min(100%, 13rem); --col-lg: min(100%, 17.5rem); /* the only three column widths */
+  --num-width: 5rem; --date-col: 5rem; --note-indent: min(5rem, 25vw); --field-min: 12rem;
   /* component sizes. --tap-target: anything you can tap is at least this big (44px) */
   --tap-target: 2.75rem;
   --stat-button: 64px; --cell-input: 3.2rem; --check-size: 1.1rem; --pts-col: 2.5rem; --res-chip: 1.5rem;
   --message-line: 1.2em; --ball-size: 1.1em; --ho-num-size: 2.2em; --card-num-size: 1.6em;
   --icon-paw: 2.4rem; --icon-paw-note: 44px; --icon-paw-banner: 52px; --icon-paw-big: 84px;
-  --record-size: 120px; --record-size-phone: 96px; --medal-size: 30px; --legend-swatch: 16px;
+  --record-size: 7.5rem; --record-size-phone: min(6rem, 38vw); --medal-size: 30px; --legend-swatch: 16px;
   --bs-line: 7em; --bs-line-short: 3em; --bs-line-long: 12em; --bs-head: 4.5em; --bs-cell: 4.4em; --bs-cell-print: 4em;
   --sk-line: .75rem; --sk-title: 1.75rem; --sk-num: 1.5rem; --sk-chart: 12rem; --sk-title-width: 40%; --sk-line-width: 60%;
   --print-margin: .5in; --skip-hidden: -3rem; --nudge-in: 6px; --lift: -2px;

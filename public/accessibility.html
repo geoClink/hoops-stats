@@ -16,8 +16,8 @@
   <meta name="twitter:image" content="https://hoops-stats-hazel.vercel.app/og.png">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/tokens.css?v=2">
-  <link rel="stylesheet" href="/styles.css?v=18">
+  <link rel="stylesheet" href="/tokens.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=19">
   <script type="application/ld+json">
   {"@context": "https://schema.org", "@type": "WebPage", "name": "Accessibility · Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/accessibility.html",
    "isPartOf": {"@type": "WebSite", "name": "Hoops Stats", "url": "https://hoops-stats-hazel.vercel.app/"}}
@@ -29,7 +29,7 @@
   <main id="main" class="prose" tabindex="-1">
     <p><a class="back" href="/">← Hoops Stats</a></p>
     <h1>Accessibility</h1>
-    <p class="muted">Last reviewed December 2026.</p>
+    <p class="muted">Last reviewed January 2027.</p>
     <p>I want Hoops Stats to work for everyone, including people who use a keyboard instead of a mouse, a screen reader, zoom or larger text. This covers every screen of the site, including the demo team.</p>
 
     <h2>The standard I aim for</h2>
@@ -38,9 +38,9 @@
     <h2>What is tested, and how</h2>
     <ul>
       <li><strong>Automated checks.</strong> The pages are checked with axe, an accessibility testing tool, against the WCAG 2.2 A and AA rules, at phone and desktop sizes, in light and dark mode.</li>
-      <li><strong>Contrast and touch.</strong> Text meets the 4.5:1 contrast rule, and buttons and links are at least 44 by 44 pixels on touch screens.</li>
+      <li><strong>Contrast and touch.</strong> Text meets the 4.5:1 contrast rule, or 3:1 for large text. A test compares every word with the real colors behind it, photos included. Buttons and links are at least 44 by 44 pixels on touch screens.</li>
       <li><strong>Keyboard.</strong> A test goes through the pages with Tab, Shift+Tab, Enter, Space and Escape: focus is always visible, the order makes sense and nothing traps the keyboard.</li>
-      <li><strong>Large text.</strong> Pages are checked with text at 200% size and on a narrow 320-pixel screen, so text and buttons are not cut off.</li>
+      <li><strong>Large text.</strong> Pages are checked on phones and laptops with the text at twice its size. They rearrange so no word is split or cut off, buttons stay on the screen and nothing scrolls sideways.</li>
       <li><strong>Screen-reader basics.</strong> The automated checks include what a screen reader relies on: the page language, and a name for every link, button, image and form field.</li>
       <li><strong>By hand.</strong> A run-through with VoiceOver, the screen reader on iPhone and Mac, is a manual check. It has not been done yet.</li>
     </ul>
